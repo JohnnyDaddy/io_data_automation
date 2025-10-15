@@ -54,16 +54,6 @@ class MetadataGenerator:
                     loaded_codes.append(code_str)
                     
             logger.info(f"시설물 유형 {len(self.facility_types)}개 로드 완료")
-            
-            # 핵심 타겟 코드 확인
-            target_codes = ['11', '38', '40']
-            missing_codes = [code for code in target_codes if code not in self.facility_types]
-            
-            if missing_codes:
-                logger.warning(f"누락된 시설물 코드: {missing_codes}")
-            else:
-                logger.info(f"타겟 코드 {target_codes} 모두 로드됨")
-                
             return True
             
         except Exception as e:
