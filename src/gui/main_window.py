@@ -491,11 +491,6 @@ class MainApplication:
             index += 1
         
         self.log_message(f"🔍 시설물 매핑 완료: {len(self.facility_index_to_code)}개")
-        # 특정 코드들 확인
-        target_codes = ["11", "38", "40"]
-        for idx, code in self.facility_index_to_code.items():
-            if code in target_codes:
-                self.log_message(f"  - 인덱스 {idx}: 코드 {code}")
             
     def generate_metadata(self):
         """메타데이터 생성"""
@@ -788,7 +783,7 @@ class MainApplication:
             
             # 특정 파일명 우선 순위
             preferred_names = [
-                "기계설비 자동화 양식 초안.xlsx",
+                "기준정보.xlsx",
                 "IO_Template_v5.7.xlsx", 
                 "template.xlsx"
             ]
