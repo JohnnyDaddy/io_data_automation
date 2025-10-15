@@ -1,0 +1,31 @@
+# Python 패키지 의존성
+
+# Excel 처리
+pandas>=2.0.0
+openpyxl>=3.1.0
+xlsxwriter>=3.1.0
+
+# GUI (Tkinter는 기본 포함, 필요시 추가)
+ttkbootstrap>=1.10.0  # 모던한 Tkinter 테마
+
+# 데이터 검증
+pydantic>=2.0.0
+
+# 로깅
+loguru>=0.7.0
+
+# 설정 관리
+python-dotenv>=1.0.0
+configparser>=6.0.0
+
+# 유틸리티
+pathlib>=1.0.0
+typing-extensions>=4.7.0
+
+# 빌드 (개발용)
+pyinstaller>=5.13.0
+auto-py-to-exe>=2.40.0
+
+# 테스트 (개발용)
+pytest>=7.4.0
+pytest-cov>=4.1.0
