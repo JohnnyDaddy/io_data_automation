@@ -103,16 +103,12 @@ class ExcelProcessor:
         return None
     
     def get_facility_types_sheet(self) -> Optional[pd.DataFrame]:
-        """시설물 유형 시트를 반환합니다 (두 번째 시트)"""
-        if len(self.sheet_names) > 1:
-            return self.get_sheet_data(self.sheet_names[1])
-        return None
+        """시설물 유형 시트를 반환합니다"""
+        return self.get_sheet_data('시설물유형')
     
     def get_station_metadata_sheet(self) -> Optional[pd.DataFrame]:
-        """역사별 메타데이터 시트를 반환합니다 (세 번째 시트)"""
-        if len(self.sheet_names) > 2:
-            return self.get_sheet_data(self.sheet_names[2])
-        return None
+        """역사별 메타데이터 시트를 반환합니다"""
+        return self.get_sheet_data('역사정보')
     
     def get_facility_io_sheets(self) -> Dict[str, pd.DataFrame]:
         """시설물별 IO 시트들을 반환합니다 (네 번째 시트부터)"""
