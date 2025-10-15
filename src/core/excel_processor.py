@@ -19,9 +19,12 @@ class ExcelProcessor:
         self.workbook_data: Dict[str, pd.DataFrame] = {}
         self.sheet_names: List[str] = []
         
-    def load_excel(self) -> bool:
+    def load_excel(self, required_sheets: Optional[List[str]] = None) -> bool:
         """
-        Excel 파일을 로드하여 모든 시트를 읽어옵니다.
+        Excel 파일을 로드하여 필요한 시트만 읽어옵니다.
+        
+        Args:
+            required_sheets: 로드할 시트 목록 (None이면 모든 시트 로드)
         
         Returns:
             bool: 성공 여부
@@ -33,15 +36,21 @@ class ExcelProcessor:
             
             logger.info(f"발견된 시트: {self.sheet_names}")
             
-            # 각 시트 데이터 로드
-            for sheet_name in self.sheet_names:
-                try:
-                    df = pd.read_excel(self.file_path, sheet_name=sheet_name)
-                    self.workbook_data[sheet_name] = df
-                    logger.info(f"시트 '{sheet_name}' 로드 완료: {df.shape}")
-                except Exception as e:
-                    logger.error(f"시트 '{sheet_name}' 로드 실패: {e}")
-                    continue
+            # 로드할 시트 결정
+            sheets_to_load = required_sheets if required_sheets else self.sheet_names
+            
+            # 필요한 시트만 로드
+            for sheet_name in sheets_to_load:
+                if sheet_name in self.sheet_names:
+                    try:
+                        df = pd.read_excel(self.file_path, sheet_name=sheet_name)
+                        self.workbook_data[sheet_name] = df
+                        logger.info(f"시트 '{sheet_name}' 로드 완료: {df.shape}")
+                    except Exception as e:
+                        logger.error(f"시트 '{sheet_name}' 로드 실패: {e}")
+                        continue
+                else:
+                    logger.warning(f"요청된 시트 '{sheet_name}'를 찾을 수 없습니다")
             
             return len(self.workbook_data) > 0
             

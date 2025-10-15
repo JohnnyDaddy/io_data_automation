@@ -48,6 +48,8 @@ class FacilityMetadataGenerator:
     """시설물 메타데이터 생성기 (새 복합 형식)"""
     
     def __init__(self):
+        self.output_dir = Path("output")
+        self.output_dir.mkdir(exist_ok=True)
         # 시설물 유형별 약칭 매핑 (사용자에게 케이스별로 물어볼 예정)
         self.facility_abbreviations = {
             # 기본값들 (추후 사용자 입력으로 확장)
@@ -428,3 +430,25 @@ class FacilityMetadataGenerator:
         except Exception as e:
             logger.error(f"시설물 메타데이터 파일 생성 실패: {e}")
             return False
+    
+    def create_backup_info(self, original_file_path: str) -> Dict[str, str]:
+        """
+        원본 파일 정보 백업
+        
+        Args:
+            original_file_path: 원본 파일 경로
+            
+        Returns:
+            백업 정보 딕셔너리
+        """
+        original_path = Path(original_file_path)
+        
+        backup_info = {
+            '원본파일경로': str(original_path.absolute()),
+            '원본파일크기': str(original_path.stat().st_size) if original_path.exists() else "알 수 없음",
+            '원본수정시간': datetime.fromtimestamp(original_path.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S") if original_path.exists() else "알 수 없음",
+            '백업생성시간': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            '처리상태': '읽기 전용으로 처리됨 (원본 파일 변경 없음)'
+        }
+        
+        return backup_info

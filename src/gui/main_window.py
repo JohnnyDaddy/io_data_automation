@@ -14,7 +14,6 @@ from datetime import datetime
 
 from ..core.excel_processor import ExcelProcessor
 from ..core.metadata_generator import MetadataGenerator
-from ..core.result_exporter import ResultExporter
 from ..core.facility_metadata_generator import FacilityMetadataGenerator
 from ..models.data_models import GenerationConfig
 from ..utils.logger import setup_logger
@@ -28,7 +27,6 @@ class MainApplication:
         self.root = tk.Tk()
         self.excel_processor: Optional[ExcelProcessor] = None
         self.metadata_generator = MetadataGenerator()
-        self.result_exporter = ResultExporter()
         self.facility_generator = FacilityMetadataGenerator()
         self.last_generated_metadata: List = []  # 마지막 생성된 메타데이터 저장
         self.facility_config = None  # 시설물 설정 정보
@@ -187,8 +185,8 @@ class MainApplication:
             self.update_status_bar()
                 
         except Exception as e:
-            # 오류 발생 시 로그만 남기고 계속 진행
-            self.logger.debug(f"역사 선택 처리 중 오류: {e}")
+            # 오류 발생 시 계속 진행
+            pass
     
     def on_facility_select(self, event):
         """시설물 유형 선택 이벤트 핸들러"""
@@ -223,8 +221,8 @@ class MainApplication:
             self.update_status_bar()
                 
         except Exception as e:
-            # 오류 발생 시 로그만 남기고 계속 진행
-            self.logger.debug(f"시설물 유형 선택 처리 중 오류: {e}")
+            # 오류 발생 시 계속 진행
+            pass
     
     def select_all_facilities(self):
         """모든 시설물 유형 선택"""
@@ -510,9 +508,10 @@ class MainApplication:
                 self.set_status("Excel 파일 분석 중...")
                 self.log_message("📊 Excel 파일 분석 시작...")
                 
-                # Excel 파일 로드
+                # Excel 파일 로드 (필요한 시트만)
                 self.excel_processor = ExcelProcessor(self.excel_file_path.get())
-                if not self.excel_processor.load_excel():
+                required_sheets = ['시설물유형', '역사정보']  # 시설물 일괄등록에 필요한 시트만
+                if not self.excel_processor.load_excel(required_sheets):
                     raise Exception("Excel 파일 로드 실패")
                 
                 # 시설물 유형 로드
@@ -741,7 +740,7 @@ class MainApplication:
                 
                 # 시설물 일괄등록 Excel 파일 생성
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-                batch_facility_file = self.result_exporter.output_dir / f"시설물_일괄등록_{timestamp}.xlsx"
+                batch_facility_file = self.facility_generator.output_dir / f"시설물_일괄등록_{timestamp}.xlsx"
                 
                 if self.facility_generator.export_to_excel(all_facility_instances, str(batch_facility_file)):
                     self.log_message(f"✅ 시설물 일괄등록 파일 생성: {batch_facility_file.name}")
@@ -751,7 +750,7 @@ class MainApplication:
                 
                 # 원본 파일 보호 정보 로깅
                 if self.excel_file_path.get():
-                    backup_info = self.result_exporter.create_backup_info(self.excel_file_path.get())
+                    backup_info = self.facility_generator.create_backup_info(self.excel_file_path.get())
                     self.log_message("🔒 원본 파일 보호 정보:")
                     self.log_message(f"  - 원본 파일: {Path(backup_info['원본파일경로']).name}")
                     self.log_message(f"  - 처리 상태: {backup_info['처리상태']}")
@@ -819,23 +818,10 @@ class MainApplication:
         else:
             self.log_message("⚠️ 53번이 누락되었습니다!")
         
-        # 특정 코드들 확인
-        missing_codes = []
-        for target_code in ["11", "38", "40"]:
-            if target_code not in facility_dict:
-                missing_codes.append(target_code)
-        
-        if missing_codes:
-            self.log_message(f"⚠️ 누락된 시설물 코드: {missing_codes}")
-            # metadata_generator에서 직접 확인
-            self.log_message(f"🔍 metadata_generator.facility_types에서 확인:")
-            for code in missing_codes:
-                if code in self.metadata_generator.facility_types:
-                    self.log_message(f"  - {code}: {self.metadata_generator.facility_types[code].name} (존재함)")
-                else:
-                    self.log_message(f"  - {code}: 없음")
-        else:
-            self.log_message("✅ 타겟 코드 [11, 38, 40] 모두 존재합니다.")
+        # 시설물 유형 유효성 확인 (간소화)
+        if not facility_dict:
+            self.log_message("⚠️ 시설물 유형이 로드되지 않았습니다.")
+            return
         
         dialog = FacilityConfigDialog(
             self.root,
