@@ -121,6 +121,7 @@ class FacilityMetadataGenerator:
         facility_type: str,  # 문자열로 변경
         facility_name: str,
         sequence: int,
+        target_count: int = 1,  # 총 개수 추가
         up_down: str = "", 
         left_right: str = "", 
         major_seq: int = 0, 
@@ -137,6 +138,7 @@ class FacilityMetadataGenerator:
             facility_type: 시설물 유형
             facility_name: 시설물 이름  
             sequence: 시설물 순번
+            target_count: 해당 시설물 유형의 총 개수
             up_down: 상하선 구분 (UP/DOWN/DN)
             left_right: 좌우 구분 (L/R)
             major_seq: PSD 대순번
@@ -148,25 +150,52 @@ class FacilityMetadataGenerator:
         Returns:
             생성된 시설물 ID
         """
-        # 동적 ID 생성 규칙 적용 (문자열 비교)
-        if facility_type == "11":  # FIRE_{시설물순번}
-            facility_id = f"FIRE_{sequence}"
-        elif facility_type == "12":  # EL_{시설물순번}
-            facility_id = f"EL_{sequence}"
-        elif facility_type == "13":  # ES_{시설물순번}
-            facility_id = f"ES_{sequence}"
-        elif facility_type == "17":  # TANK_SEWAGE{시설물순번}
-            facility_id = f"TANK_SEWAGE{sequence}"
-        elif facility_type == "19":  # STATION_TANK_DRAIN{시설물순번}
-            facility_id = f"STATION_TANK_DRAIN{sequence}"
-        elif facility_type == "21":  # MAIN_TANK_DRAIN{시설물순번}
-            facility_id = f"MAIN_TANK_DRAIN{sequence}"
-        elif facility_type == "23":  # CONN_TANK_DRAIN{시설물순번}
-            facility_id = f"CONN_TANK_DRAIN{sequence}"
-        elif facility_type == "24":  # AIR_CLEANER_{UP/DOWN}_{시설물순번}
-            facility_id = f"AIR_CLEANER_{up_down}{sequence}"
-        elif facility_type == "25":  # AIR_SENSOR_{UP/DOWN}_{시설물순번}
-            facility_id = f"AIR_SENSOR_{up_down}{sequence}"
+        # 동적 ID 생성 규칙 적용 (1개면 순번 없이, 2개 이상이면 2번째부터 순번 추가)
+        if facility_type == "11":  # FIRE / FIRE_{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "FIRE"
+            else:
+                facility_id = f"FIRE_{sequence}"
+        elif facility_type == "12":  # EL / EL_{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "EL"
+            else:
+                facility_id = f"EL_{sequence}"
+        elif facility_type == "13":  # ES / ES_{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "ES"
+            else:
+                facility_id = f"ES_{sequence}"
+        elif facility_type == "17":  # TANK_SEWAGE / TANK_SEWAGE{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "TANK_SEWAGE"
+            else:
+                facility_id = f"TANK_SEWAGE{sequence}"
+        elif facility_type == "19":  # STATION_TANK_DRAIN / STATION_TANK_DRAIN{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "STATION_TANK_DRAIN"
+            else:
+                facility_id = f"STATION_TANK_DRAIN{sequence}"
+        elif facility_type == "21":  # MAIN_TANK_DRAIN / MAIN_TANK_DRAIN{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "MAIN_TANK_DRAIN"
+            else:
+                facility_id = f"MAIN_TANK_DRAIN{sequence}"
+        elif facility_type == "23":  # CONN_TANK_DRAIN / CONN_TANK_DRAIN{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "CONN_TANK_DRAIN"
+            else:
+                facility_id = f"CONN_TANK_DRAIN{sequence}"
+        elif facility_type == "24":  # AIR_CLEANER_{UP/DOWN} / AIR_CLEANER_{UP/DOWN}_{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = f"AIR_CLEANER_{up_down}"
+            else:
+                facility_id = f"AIR_CLEANER_{up_down}_{sequence}"
+        elif facility_type == "25":  # AIR_SENSOR_{UP/DOWN} / AIR_SENSOR_{UP/DOWN}_{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = f"AIR_SENSOR_{up_down}"
+            else:
+                facility_id = f"AIR_SENSOR_{up_down}_{sequence}"
         elif facility_type == "32":  # PSD_UP_RAIL_DOOR_{L/R}
             facility_id = f"PSD_UP_RAIL_DOOR_{left_right}"
         elif facility_type == "33":  # PSD_DOWN_RAIL_DOOR_{L/R}
@@ -181,12 +210,21 @@ class FacilityMetadataGenerator:
             facility_id = f"VENT_{area_code}_{air_type}_EXH"
         elif facility_type == "40":  # VENT_ML_{UP/DN}_AIR1_BRZ1
             facility_id = f"VENT_ML_{up_down}_AIR1_BRZ1"
-        elif facility_type == "49":  # SHUTTER_CONTROLLER{시설물순번}
-            facility_id = f"SHUTTER_CONTROLLER{sequence}"
-        elif facility_type == "50":  # {EQUIP/LIGHT}_MODEM{시설물순번}
-            facility_id = f"{modem_type}_MODEM{sequence}"
-        elif facility_type == "51":  # FLOOD_BARRIER_{시설물순번}
-            facility_id = f"FLOOD_BARRIER_{sequence:02d}"
+        elif facility_type == "49":  # SHUTTER_CONTROLLER / SHUTTER_CONTROLLER{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "SHUTTER_CONTROLLER"
+            else:
+                facility_id = f"SHUTTER_CONTROLLER{sequence}"
+        elif facility_type == "50":  # {EQUIP/LIGHT}_MODEM / {EQUIP/LIGHT}_MODEM{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = f"{modem_type}_MODEM"
+            else:
+                facility_id = f"{modem_type}_MODEM{sequence}"
+        elif facility_type == "51":  # FLOOD_BARRIER_01 / FLOOD_BARRIER_{시설물순번}
+            if target_count == 1 or sequence == 1:
+                facility_id = "FLOOD_BARRIER_01"
+            else:
+                facility_id = f"FLOOD_BARRIER_{sequence:02d}"
         else:
             # 기본 약칭 사용 (단순 형식)
             abbr = self.get_facility_abbreviation(facility_type, facility_name)
@@ -271,14 +309,11 @@ class FacilityMetadataGenerator:
             # 사용자가 설정한 개수만큼 인스턴스 생성
             for sequence in range(1, target_count + 1):
                 
-                # 시설물명 생성 (일련번호 규칙: 1개면 그대로, 2개 이상이면 2번째부터 번호 추가)
+                # 시설물명 생성 (일련번호 규칙: 1개면 그대로, 2개 이상이면 1번째부터 번호 추가)
                 if target_count == 1:
                     fclts_nm = base_fclts_nm
                 else:
-                    if sequence == 1:
-                        fclts_nm = base_fclts_nm
-                    else:
-                        fclts_nm = f"{base_fclts_nm}{sequence}"
+                    fclts_nm = f"{base_fclts_nm}{sequence}"
                 
                 # 부속시설물 정보
                 sub_facility_count = sub_facility_counts.get(facility_type, 0)
@@ -286,7 +321,7 @@ class FacilityMetadataGenerator:
                 
                 instance = FacilityInstance(
                     facility_classification_id=station.facility_uuid or "",  # B열: 3번시트 H열값
-                    facility_id=self.generate_facility_id(station, facility_type, fclts_nm, sequence),
+                    facility_id=self.generate_facility_id(station, facility_type, fclts_nm, sequence, target_count),
                     facility_name=fclts_nm,
                     facility_type=facility_type,  # E열: 숫자 그대로 (24, 11 등)
                     installation_date=self.current_date,
