@@ -56,6 +56,8 @@ class FacilityMetadataGenerator:
             25: "AIR_CLEANER",    # 공기청정기 (샘플에서 확인됨)
             # 나머지는 사용자에게 물어보며 추가
         }
+        # 시설물 유형 정보 (원본 시설물명 참조용)
+        self.facility_types = {}
         
         # 부속시설물이 있는 시설물 유형들
         self.facilities_with_sub_equipment = {"15", "19", "21", "23"}  # 물탱크, 역사배수조, 본선배수조, 연결통로배수조
@@ -259,19 +261,24 @@ class FacilityMetadataGenerator:
             # 사용자가 설정한 개수 가져오기
             target_count = facility_counts.get(facility_type, 1)  # 기본값 1개
             
-            # facility_data에서 템플릿 정보 가져오기 (없으면 기본값 사용)
-            if facility_type in facility_data and facility_data[facility_type]:
-                template_item = facility_data[facility_type][0]
-                base_fclts_nm = template_item.get('fclts_nm', f'시설물_{facility_type}')
+            # 원본 시설물유형 시트의 B열값(시설물명) 사용
+            if facility_type in self.facility_types:
+                base_fclts_nm = self.facility_types[facility_type].name
             else:
-                # facility_data가 없거나 비어있으면 기본 시설물명 생성
+                # 시설물 유형 정보가 없으면 기본값 사용
                 base_fclts_nm = f'시설물_{facility_type}'
             
             # 사용자가 설정한 개수만큼 인스턴스 생성
             for sequence in range(1, target_count + 1):
                 
-                # 시설물명 생성 (순서 포함)
-                fclts_nm = f"{base_fclts_nm}_{sequence:02d}" if target_count > 1 else base_fclts_nm
+                # 시설물명 생성 (일련번호 규칙: 1개면 그대로, 2개 이상이면 2번째부터 번호 추가)
+                if target_count == 1:
+                    fclts_nm = base_fclts_nm
+                else:
+                    if sequence == 1:
+                        fclts_nm = base_fclts_nm
+                    else:
+                        fclts_nm = f"{base_fclts_nm}{sequence}"
                 
                 # 부속시설물 정보
                 sub_facility_count = sub_facility_counts.get(facility_type, 0)

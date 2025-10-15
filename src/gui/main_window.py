@@ -608,6 +608,9 @@ class MainApplication:
                         self.log_message(f"  🔍 최종 station_facility_counts: {station_facility_counts}")
                         
                         if station_facility_counts:
+                            # 시설물 유형 정보를 FacilityMetadataGenerator에 전달
+                            self.facility_generator.facility_types = self.metadata_generator.facility_types
+                            
                             # 시설물 인스턴스 생성 (IO 템플릿 없이)
                             instances = self.facility_generator.generate_facility_instances(
                                 station,
