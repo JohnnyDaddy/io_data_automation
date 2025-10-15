@@ -41,11 +41,6 @@ class MainApplication:
         """GUI 변수들 초기화"""
         self.excel_file_path = tk.StringVar()
         self.output_directory = tk.StringVar(value=str(Path.cwd() / "output"))
-        self.address_start = tk.IntVar(value=6000)
-        self.address_end = tk.IntVar(value=7000)
-        self.auto_increment = tk.BooleanVar(value=True)
-        self.include_control = tk.BooleanVar(value=True)
-        self.use_station_selection = tk.BooleanVar(value=True)  # 역사 선택 여부
         self.selected_stations = set()  # 선택된 역사들 저장
         self.selected_facilities = set()  # 선택된 시설물들 저장
         
@@ -69,23 +64,17 @@ class MainApplication:
         # 1. 파일 선택 섹션
         self.create_file_section(main_frame, row=1)
         
-        # 2. 설정 섹션
-        self.create_config_section(main_frame, row=2)
+        # 2. 역사 및 시설물 선택 섹션
+        self.create_selection_section(main_frame, row=2)
         
-        # 3. 역사 선택 옵션 섹션
-        self.create_station_option_section(main_frame, row=3)
+        # 3. 버튼 섹션
+        self.create_button_section(main_frame, row=3)
         
-        # 4. 역사 및 시설물 선택 섹션
-        self.create_selection_section(main_frame, row=4)
+        # 4. 로그 출력 섹션
+        self.create_log_section(main_frame, row=4)
         
-        # 5. 버튼 섹션
-        self.create_button_section(main_frame, row=5)
-        
-        # 6. 로그 출력 섹션
-        self.create_log_section(main_frame, row=6)
-        
-        # 7. 상태바
-        self.create_status_section(main_frame, row=7)
+        # 5. 상태바
+        self.create_status_section(main_frame, row=5)
         
         # 그리드 가중치 설정
         self.root.columnconfigure(0, weight=1)
@@ -106,64 +95,6 @@ class MainApplication:
         ttk.Label(file_frame, text="출력 디렉토리:").grid(row=1, column=0, sticky=tk.W, padx=(0, 10), pady=(10, 0))
         ttk.Entry(file_frame, textvariable=self.output_directory, width=50).grid(row=1, column=1, sticky=(tk.W, tk.E), pady=(10, 0))
         ttk.Button(file_frame, text="찾아보기", command=self.browse_output_dir).grid(row=1, column=2, padx=(10, 0), pady=(10, 0))
-        
-    def create_config_section(self, parent, row):
-        """설정 섹션 생성"""
-        config_frame = ttk.LabelFrame(parent, text="⚙️ 생성 설정", padding="10")
-        config_frame.grid(row=row, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
-        config_frame.columnconfigure(1, weight=1)
-        
-        # PLC 주소 범위
-        ttk.Label(config_frame, text="PLC 주소 시작:").grid(row=0, column=0, sticky=tk.W)
-        ttk.Entry(config_frame, textvariable=self.address_start, width=15).grid(row=0, column=1, sticky=tk.W, padx=(10, 20))
-        
-        ttk.Label(config_frame, text="PLC 주소 끝:").grid(row=0, column=2, sticky=tk.W)
-        ttk.Entry(config_frame, textvariable=self.address_end, width=15).grid(row=0, column=3, sticky=tk.W, padx=(10, 0))
-        
-        # 옵션들
-        ttk.Checkbutton(config_frame, text="주소 자동 증가", variable=self.auto_increment).grid(row=1, column=0, columnspan=2, sticky=tk.W, pady=(10, 0))
-        ttk.Checkbutton(config_frame, text="제어용 IO 포함", variable=self.include_control).grid(row=1, column=2, columnspan=2, sticky=tk.W, pady=(10, 0))
-    
-    def create_station_option_section(self, parent, row):
-        """역사 선택 옵션 섹션 생성"""
-        option_frame = ttk.LabelFrame(parent, text="📍 역사 처리 옵션", padding="10")
-        option_frame.grid(row=row, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
-        
-        # 역사 선택 옵션
-        ttk.Checkbutton(
-            option_frame, 
-            text="역사정보 시트(3번 시트) 기반 역사 선택 사용", 
-            variable=self.use_station_selection,
-            command=self.toggle_station_selection
-        ).grid(row=0, column=0, sticky=tk.W)
-        
-        # 설명 레이블
-        info_label = ttk.Label(
-            option_frame, 
-            text="※ 체크 해제 시 모든 시설물을 전체 역사에 적용합니다",
-            font=("Arial", 8),
-            foreground="gray"
-        )
-        info_label.grid(row=1, column=0, sticky=tk.W, pady=(5, 0))
-        
-        # 원본 파일 보호 안내
-        protection_label = ttk.Label(
-            option_frame,
-            text="🔒 원본 Excel 파일은 읽기 전용으로 처리되며 변경되지 않습니다",
-            font=("Arial", 9),
-            foreground="blue"
-        )
-        protection_label.grid(row=2, column=0, sticky=tk.W, pady=(10, 0))
-        
-    def toggle_station_selection(self):
-        """역사 선택 옵션 토글"""
-        if self.use_station_selection.get():
-            self.stations_listbox.config(state='normal')
-            self.log_message("💡 역사 선택 모드: 원하는 역사들을 선택하여 처리합니다.")
-        else:
-            self.stations_listbox.config(state='disabled')
-            self.selected_stations.clear()  # 선택 해제 시 저장된 선택도 초기화
-            self.log_message("💡 전체 역사 모드: 모든 역사에 시설물을 적용합니다.")
     
     def on_station_select(self, event):
         """역사 선택 이벤트 핸들러"""
@@ -298,11 +229,6 @@ class MainApplication:
     def select_all_stations(self):
         """모든 역사 선택"""
         try:
-            # 역사 선택 옵션이 비활성화된 경우 체크
-            if not self.use_station_selection.get():
-                self.log_message("⚠️ 역사 선택 옵션이 비활성화되어 있습니다.")
-                return
-            
             # 모든 항목 선택
             for i in range(self.stations_listbox.size()):
                 self.stations_listbox.select_set(i)
@@ -577,27 +503,22 @@ class MainApplication:
             messagebox.showerror("오류", "먼저 Excel 파일을 분석해주세요.")
             return
             
-        # 역사 선택 처리 (저장된 선택 정보 사용)
-        if self.use_station_selection.get():
-            # 역사 선택 모드
-            if not self.selected_stations:
-                # 저장된 선택이 없으면 현재 리스트박스 선택 확인
-                for i in self.stations_listbox.curselection():
-                    station_text = self.stations_listbox.get(i)
-                    station_code = station_text.split("(")[1].split(")")[0]
-                    self.selected_stations.add(station_code)
-                    
-            if not self.selected_stations:
-                messagebox.showerror("오류", "생성할 역사를 선택해주세요.")
-                return
+        # 역사 선택 처리
+        if not self.selected_stations:
+            # 저장된 선택이 없으면 현재 리스트박스 선택 확인
+            for i in self.stations_listbox.curselection():
+                station_text = self.stations_listbox.get(i)
+                station_code = station_text.split("(")[1].split(")")[0]
+                self.selected_stations.add(station_code)
                 
-            selected_stations = list(self.selected_stations)
-        else:
-            # 전체 역사 모드
-            selected_stations = list(self.metadata_generator.stations.keys())
-            if not selected_stations:
-                messagebox.showerror("오류", "역사 정보가 없습니다. 먼저 Excel 파일을 분석해주세요.")
-                return
+        if not self.selected_stations:
+            messagebox.showerror("오류", "생성할 역사를 선택해주세요.")
+            return
+            
+        selected_stations = list(self.selected_stations)
+        if not selected_stations:
+            messagebox.showerror("오류", "역사 정보가 없습니다. 먼저 Excel 파일을 분석해주세요.")
+            return
             
         # 선택된 시설물 유형들 가져오기 (저장된 선택 정보 사용)
         if not self.selected_facilities:
@@ -645,14 +566,14 @@ class MainApplication:
                 else:
                     self.log_message("⚠️ 시설물 설정이 없습니다! '⚙️ 시설물 설정' 버튼을 먼저 클릭하세요.")
                 
-                # 생성 설정
+                # 생성 설정 (시설물 일괄등록용으로 간소화)
                 config = GenerationConfig(
                     station_codes=selected_stations,
                     facility_types=selected_facilities,
-                    address_range_start=self.address_start.get(),
-                    address_range_end=self.address_end.get(),
-                    auto_increment_addresses=self.auto_increment.get(),
-                    include_control_ios=self.include_control.get()
+                    address_range_start=6000,
+                    address_range_end=7000,
+                    auto_increment_addresses=True,
+                    include_control_ios=True
                 )
                 
                 # 시설물 일괄등록용 데이터 생성 (IO 메타데이터가 아닌 시설물 인스턴스)
@@ -788,15 +709,11 @@ class MainApplication:
             messagebox.showerror("오류", "먼저 Excel 파일을 분석해주세요.")
             return
         
-        if not self.selected_stations and self.use_station_selection.get():
-            messagebox.showerror("오류", "먼저 대상 역사를 선택해주세요.")
-            return
-        
-        # 대상 역사 결정 (코드 → 이름으로 변환)
-        target_station_codes = list(self.selected_stations) if self.use_station_selection.get() else list(self.metadata_generator.stations.keys())
+        # 대상 역사 결정 (선택된 역사 사용)
+        target_station_codes = list(self.selected_stations)
         
         if not target_station_codes:
-            messagebox.showerror("오류", "대상 역사가 없습니다.")
+            messagebox.showerror("오류", "역사를 선택해주세요.")
             return
         
         # 선택된 역사의 정보 수집 (호선_약칭 키와 역사명 표시용)
