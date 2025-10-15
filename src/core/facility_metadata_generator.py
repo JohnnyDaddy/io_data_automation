@@ -151,21 +151,12 @@ class FacilityMetadataGenerator:
             생성된 시설물 ID
         """
         # 동적 ID 생성 규칙 적용 (1개면 순번 없이, 2개 이상이면 2번째부터 순번 추가)
-        if facility_type == "11":  # FIRE / FIRE_{시설물순번}
-            if target_count == 1 or sequence == 1:
-                facility_id = "FIRE"
-            else:
-                facility_id = f"FIRE_{sequence}"
-        elif facility_type == "12":  # EL / EL_{시설물순번}
-            if target_count == 1 or sequence == 1:
-                facility_id = "EL"
-            else:
-                facility_id = f"EL_{sequence}"
-        elif facility_type == "13":  # ES / ES_{시설물순번}
-            if target_count == 1 or sequence == 1:
-                facility_id = "ES"
-            else:
-                facility_id = f"ES_{sequence}"
+        if facility_type == "11":  # FIRE_{시설물순번} (항상 순번 포함)
+            facility_id = f"FIRE_{sequence}"
+        elif facility_type == "12":  # EL_{시설물순번} (항상 순번 포함)
+            facility_id = f"EL_{sequence}"
+        elif facility_type == "13":  # ES_{시설물순번} (항상 순번 포함)
+            facility_id = f"ES_{sequence}"
         elif facility_type == "17":  # TANK_SEWAGE / TANK_SEWAGE{시설물순번}
             if target_count == 1 or sequence == 1:
                 facility_id = "TANK_SEWAGE"
@@ -191,11 +182,11 @@ class FacilityMetadataGenerator:
                 facility_id = f"AIR_CLEANER_{up_down}"
             else:
                 facility_id = f"AIR_CLEANER_{up_down}_{sequence}"
-        elif facility_type == "25":  # AIR_SENSOR_{UP/DOWN} / AIR_SENSOR_{UP/DOWN}_{시설물순번}
+        elif facility_type == "25":  # AIR_SENSOR / AIR_SENSOR{시설물순번}
             if target_count == 1 or sequence == 1:
-                facility_id = f"AIR_SENSOR_{up_down}"
+                facility_id = "AIR_SENSOR"
             else:
-                facility_id = f"AIR_SENSOR_{up_down}_{sequence}"
+                facility_id = f"AIR_SENSOR{sequence}"
         elif facility_type == "32":  # PSD_UP_RAIL_DOOR_{L/R}
             facility_id = f"PSD_UP_RAIL_DOOR_{left_right}"
         elif facility_type == "33":  # PSD_DOWN_RAIL_DOOR_{L/R}
