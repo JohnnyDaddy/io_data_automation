@@ -60,7 +60,23 @@ class FacilityMetadataGenerator:
         self.facility_types = {}
         
         # 부속시설물이 있는 시설물 유형들
-        self.facilities_with_sub_equipment = {"15", "19", "21", "23"}  # 물탱크, 역사배수조, 본선배수조, 연결통로배수조
+        self.facilities_with_sub_equipment = {"15", "16", "17", "19", "21", "23"}  # 물탱크, 소방탱크, 오수탱크, 역사배수조, 본선배수조, 연결통로배수조
+        
+        # 고정 수량 시설물 유형들 (사용자 설정 불가)
+        self.fixed_quantity_facilities = {
+            # 단일 시설물 (각 역사당 1개)
+            "36": {"type": "single", "count": 1},      # 상행선 공통 PSD
+            "37": {"type": "single", "count": 1},      # 하행선 공통 PSD  
+            "41": {"type": "single", "count": 1},      # 제어반
+            
+            # 좌우 구분 시설물 (각 역사당 2개 - L/R)
+            "32": {"type": "left_right", "count": 2},  # 상행선 철도 도어
+            "33": {"type": "left_right", "count": 2},  # 하행선 철도 도어
+            
+            # PSD 시설물 (각 역사당 24개 - major_seq 1~8, minor_seq 1~3)
+            "34": {"type": "psd", "count": 24},        # 상행선 PSD
+            "35": {"type": "psd", "count": 24},        # 하행선 PSD
+        }
         
         self.current_date = datetime.now().strftime("%Y%m%d")
         
@@ -177,11 +193,11 @@ class FacilityMetadataGenerator:
                 facility_id = "CONN_TANK_DRAIN"
             else:
                 facility_id = f"CONN_TANK_DRAIN{sequence}"
-        elif facility_type == "24":  # AIR_CLEANER_{UP/DOWN} / AIR_CLEANER_{UP/DOWN}_{시설물순번}
-            if target_count == 1 or sequence == 1:
+        elif facility_type == "24":  # AIR_CLEANER_{UP/DOWN} / AIR_CLEANER_{UP/DOWN}{시설물순번}
+            if target_count == 1:
                 facility_id = f"AIR_CLEANER_{up_down}"
             else:
-                facility_id = f"AIR_CLEANER_{up_down}_{sequence}"
+                facility_id = f"AIR_CLEANER_{up_down}{sequence}"
         elif facility_type == "25":  # AIR_SENSOR / AIR_SENSOR{시설물순번}
             if target_count == 1 or sequence == 1:
                 facility_id = "AIR_SENSOR"
@@ -243,7 +259,9 @@ class FacilityMetadataGenerator:
         
         # 시설물 유형별 부속시설물 이름 패턴 (문자열 키)
         sub_facility_patterns = {
-            "15": "급수펌프",      # 물탱크
+            "15": "펌프",          # 물탱크
+            "16": "펌프",          # 소방탱크
+            "17": "펌프",          # 오수탱크
             "19": "배수펌프",      # 역사배수조  
             "21": "배수펌프",      # 본선배수조
             "23": "배수펌프"       # 연결통로배수조
@@ -258,13 +276,159 @@ class FacilityMetadataGenerator:
         
         return ",".join(sub_names), facility_count
     
+    def get_individual_sub_facilities_info(self, facility_type: str, facility_sequence: int, sub_count: int) -> Tuple[str, int]:
+        """
+        개별 시설물의 부속시설물 정보를 반환합니다.
+        
+        Args:
+            facility_type: 시설물 유형
+            facility_sequence: 시설물 순번 (1부터 시작)
+            sub_count: 이 개별 시설물의 부속시설물 개수
+            
+        Returns:
+            (부속시설물 이름들, 부속시설물 개수)
+        """
+        if facility_type not in self.facilities_with_sub_equipment:
+            return "", 0
+        
+        if sub_count == 0:
+            return "", 0
+        
+        # 시설물 유형별 부속시설물 이름 패턴
+        sub_facility_patterns = {
+            "15": "펌프",          # 물탱크
+            "16": "펌프",          # 소방탱크
+            "17": "펌프",          # 오수탱크
+            "19": "배수펌프",      # 역사배수조  
+            "21": "배수펌프",      # 본선배수조
+            "23": "배수펌프"       # 연결통로배수조
+        }
+        
+        pattern = sub_facility_patterns.get(facility_type, "펌프")
+        
+        # 부속시설물 이름 생성 (예: "펌프1,펌프2,펌프3")
+        sub_names = []
+        for i in range(1, sub_count + 1):
+            sub_names.append(f"{pattern}{i}")
+        
+        return ",".join(sub_names), len(sub_names)
+    
+    def _generate_fixed_quantity_instances(self, station, facility_type, instances):
+        """고정 수량 시설물 생성"""
+        config = self.fixed_quantity_facilities[facility_type]
+        facility_config = config["type"]
+        
+        # 기본 시설물명 가져오기
+        if facility_type in self.facility_types:
+            base_fclts_nm = self.facility_types[facility_type].name
+        else:
+            base_fclts_nm = f'시설물_{facility_type}'
+        
+        if facility_config == "single":
+            # 단일 시설물 (1개)
+            instance = FacilityInstance(
+                facility_classification_id=station.facility_uuid or "",
+                facility_id=self.generate_facility_id(
+                    station=station,
+                    facility_type=facility_type,
+                    facility_name=base_fclts_nm,
+                    sequence=1,
+                    target_count=1
+                ),
+                facility_name=base_fclts_nm,
+                facility_type=facility_type,
+                installation_date=self.current_date,
+                installation_place=f"{station.station_name}역",
+                installation_address=f"{station.station_name}역",
+                line_info=f"{station.line_number}호선",
+                station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                sub_facilities="",
+                sub_facility_count=0,
+                sort_order=0
+            )
+            instances.append(instance)
+            
+        elif facility_config == "left_right":
+            # 좌우 구분 시설물 (L/R 2개)
+            for lr in ["L", "R"]:
+                # 32,33 유형의 시설물명 생성
+                if facility_type == "32":
+                    lr_text = "좌측" if lr == "L" else "우측"
+                    fclts_nm = f"상선 선로측 {lr_text} 출입문"
+                elif facility_type == "33":
+                    lr_text = "좌측" if lr == "L" else "우측"
+                    fclts_nm = f"하선 선로측 {lr_text} 출입문"
+                else:
+                    fclts_nm = base_fclts_nm
+                    
+                instance = FacilityInstance(
+                    facility_classification_id=station.facility_uuid or "",
+                    facility_id=self.generate_facility_id(
+                        station=station,
+                        facility_type=facility_type,
+                        facility_name=fclts_nm,
+                        sequence=1,
+                        target_count=1,
+                        left_right=lr
+                    ),
+                    facility_name=fclts_nm,
+                    facility_type=facility_type,
+                    installation_date=self.current_date,
+                    installation_place=f"{station.station_name}역",
+                    installation_address=f"{station.station_name}역",
+                    line_info=f"{station.line_number}호선",
+                    station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                    sub_facilities="",
+                    sub_facility_count=0,
+                    sort_order=0
+                )
+                instances.append(instance)
+                
+        elif facility_config == "psd":
+            # PSD 시설물 (major_seq 1~8, minor_seq 1~3 = 24개)
+            for major_seq in range(1, 9):  # 1~8
+                for minor_seq in range(1, 4):  # 1~3
+                    # 34,35 유형의 시설물명 생성
+                    if facility_type == "34":
+                        fclts_nm = f"상선 PSD {major_seq}-{minor_seq}"
+                    elif facility_type == "35":
+                        fclts_nm = f"하선 PSD {major_seq}-{minor_seq}"
+                    else:
+                        fclts_nm = base_fclts_nm
+                        
+                    instance = FacilityInstance(
+                        facility_classification_id=station.facility_uuid or "",
+                        facility_id=self.generate_facility_id(
+                            station=station,
+                            facility_type=facility_type,
+                            facility_name=fclts_nm,
+                            sequence=1,
+                            target_count=1,
+                            major_seq=major_seq,
+                            minor_seq=minor_seq
+                        ),
+                        facility_name=fclts_nm,
+                        facility_type=facility_type,
+                        installation_date=self.current_date,
+                        installation_place=f"{station.station_name}역",
+                        installation_address=f"{station.station_name}역",
+                        line_info=f"{station.line_number}호선",
+                        station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                        sub_facilities="",
+                        sub_facility_count=0,
+                        sort_order=0
+                    )
+                    instances.append(instance)
+    
     def generate_facility_instances(
         self, 
         station: StationInfo,
         facility_types: List[str],  # 문자열 리스트로 변경
         facility_data: Dict[str, List],  # 문자열 키로 변경
         sub_facility_counts: Dict[str, int] = None,  # 문자열 키로 변경
-        facility_counts: Dict[str, int] = None  # 문자열 키로 변경
+        facility_counts: Dict[str, int] = None,  # 문자열 키로 변경
+        air_cleaner_counts: Dict[str, Dict[str, int]] = None,  # 24번 시설물 상선/하선 정보
+        individual_sub_counts: Dict[str, List[int]] = None  # 개별 시설물별 부속시설물 정보
     ) -> List[FacilityInstance]:
         """
         특정 역사의 시설물 인스턴스들을 생성합니다.
@@ -273,8 +437,10 @@ class FacilityMetadataGenerator:
             station: 역사 정보
             facility_types: 생성할 시설물 유형 목록
             facility_data: 시설물 유형별 원본 데이터
-            sub_facility_counts: 부속시설물 개수 정보
+            sub_facility_counts: 부속시설물 개수 정보 (기존 일괄 방식)
             facility_counts: 사용자가 설정한 시설물 개수 정보
+            air_cleaner_counts: 24번 시설물 상선/하선별 개수 정보
+            individual_sub_counts: 개별 시설물별 부속시설물 개수 정보
             
         Returns:
             생성된 시설물 인스턴스 목록
@@ -287,6 +453,17 @@ class FacilityMetadataGenerator:
         instances = []
         
         for facility_type in facility_types:
+            # 24번(공기청정기) 특별 처리: 상선/하선 구분
+            if facility_type == "24":
+                self._generate_air_cleaner_instances(station, facility_counts, air_cleaner_counts, instances)
+                continue
+            
+            # 고정 수량 시설물 특별 처리
+            if facility_type in self.fixed_quantity_facilities:
+                self._generate_fixed_quantity_instances(station, facility_type, instances)
+                continue
+            
+            # 일반 시설물 처리 (사용자 설정 수량)
             # 사용자가 설정한 개수 가져오기
             target_count = facility_counts.get(facility_type, 1)  # 기본값 1개
             
@@ -306,12 +483,26 @@ class FacilityMetadataGenerator:
                 else:
                     fclts_nm = f"{base_fclts_nm}{sequence}"
                 
-                # 부속시설물 정보
-                sub_facility_count = sub_facility_counts.get(facility_type, 0)
-                sub_facilities, sub_count = self.get_sub_facilities_info(facility_type, sub_facility_count)
+                # 부속시설물 정보 (개별 설정 우선 사용)
+                sub_facilities = ""
+                sub_count = 0
+                
+                # 개별 부속시설물 설정이 있는지 확인
+                if (individual_sub_counts and 
+                    facility_type in individual_sub_counts and 
+                    len(individual_sub_counts[facility_type]) >= sequence):
+                    # 개별 설정 사용 (sequence는 1부터 시작하므로 인덱스는 sequence-1)
+                    individual_sub_count = individual_sub_counts[facility_type][sequence - 1]
+                    sub_facilities, sub_count = self.get_individual_sub_facilities_info(
+                        facility_type, sequence, individual_sub_count
+                    )
+                else:
+                    # 기존 일괄 설정 사용 (하위 호환성)
+                    sub_facility_count = sub_facility_counts.get(facility_type, 0) if sub_facility_counts else 0
+                    sub_facilities, sub_count = self.get_sub_facilities_info(facility_type, sub_facility_count)
                 
                 instance = FacilityInstance(
-                    facility_classification_id=station.facility_uuid or "",  # B열: 3번시트 H열값
+                    facility_classification_id=station.facility_uuid or "",  # B열: 3번시트 E열값
                     facility_id=self.generate_facility_id(station, facility_type, fclts_nm, sequence, target_count),
                     facility_name=fclts_nm,
                     facility_type=facility_type,  # E열: 숫자 그대로 (24, 11 등)
@@ -328,6 +519,93 @@ class FacilityMetadataGenerator:
                 instances.append(instance)
         
         return instances
+    
+    def _generate_air_cleaner_instances(self, station, facility_counts, air_cleaner_counts, instances):
+        """24번 공기청정기의 상선/하선 구분 처리"""
+        facility_type = "24"
+        
+        # 상선/하선별 개수 가져오기
+        up_count = 0
+        down_count = 0
+        if air_cleaner_counts and facility_type in air_cleaner_counts:
+            up_count = air_cleaner_counts[facility_type].get('UP', 0)
+            down_count = air_cleaner_counts[facility_type].get('DOWN', 0)
+        
+        # 기본 시설물명 가져오기
+        if facility_type in self.facility_types:
+            base_fclts_nm = self.facility_types[facility_type].name
+        else:
+            base_fclts_nm = '공기청정기'
+        
+        # 상선 공기청정기 생성
+        if up_count > 0:
+            up_fclts_nm = f"상선{base_fclts_nm}"
+            for sequence in range(1, up_count + 1):
+                if up_count == 1:
+                    fclts_nm = up_fclts_nm
+                else:
+                    fclts_nm = f"{up_fclts_nm}{sequence}"
+                
+                # ID 생성
+                fclts_id = self.generate_facility_id(
+                    station=station,
+                    facility_type=facility_type,
+                    facility_name=fclts_nm,
+                    sequence=sequence,
+                    target_count=up_count,
+                    up_down="UP"
+                )
+                
+                instance = FacilityInstance(
+                    facility_classification_id=station.facility_uuid or "",
+                    facility_id=fclts_id,
+                    facility_name=fclts_nm,
+                    facility_type=facility_type,
+                    installation_date=self.current_date,
+                    installation_place=f"{station.station_name}역",
+                    installation_address=f"{station.station_name}역",
+                    line_info=f"{station.line_number}호선",
+                    station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                    sub_facilities="",
+                    sub_facility_count=0,
+                    sort_order=0
+                )
+                instances.append(instance)
+        
+        # 하선 공기청정기 생성
+        if down_count > 0:
+            down_fclts_nm = f"하선{base_fclts_nm}"
+            for sequence in range(1, down_count + 1):
+                if down_count == 1:
+                    fclts_nm = down_fclts_nm
+                else:
+                    fclts_nm = f"{down_fclts_nm}{sequence}"
+                
+                # ID 생성
+                fclts_id = self.generate_facility_id(
+                    station=station,
+                    facility_type=facility_type,
+                    facility_name=fclts_nm,
+                    sequence=sequence,
+                    target_count=down_count,
+                    up_down="DOWN"
+                )
+                
+                instance = FacilityInstance(
+                    facility_classification_id=station.facility_uuid or "",
+                    facility_id=fclts_id,
+                    facility_name=fclts_nm,
+                    facility_type=facility_type,
+                    installation_date=self.current_date,
+                    installation_place=f"{station.station_name}역",
+                    installation_address=f"{station.station_name}역",
+                    line_info=f"{station.line_number}호선",
+                    station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                    sub_facilities="",
+                    sub_facility_count=0,
+                    sort_order=0
+                )
+                instances.append(instance)
     
     def export_to_excel(
         self, 
@@ -353,8 +631,23 @@ class FacilityMetadataGenerator:
             # 템플릿 파일 로드
             template_df = pd.read_excel(template_path, header=None)
             
+            # 호선, 역사, 시설물 유형 오름차순 정렬
+            def sort_key(instance):
+                # 호선 추출 (예: "1호선" → 1)
+                line_num = int(instance.line_info.replace("호선", "")) if instance.line_info else 0
+                
+                # 역사 추출 (예: "1_STATION_NP" → "NP")
+                station_abbr = instance.station_id.split("_")[-1] if instance.station_id else ""
+                
+                # 시설물 유형 (예: "24" → 24)
+                facility_type_num = int(instance.facility_type)
+                
+                return (line_num, station_abbr, facility_type_num)
+            
+            sorted_instances = sorted(instances, key=sort_key)
+            
             # 새로운 데이터프레임 생성 (헤더 4행 + 데이터)
-            total_rows = 4 + len(instances)
+            total_rows = 4 + len(sorted_instances)
             result_df = pd.DataFrame(index=range(total_rows), columns=range(29))  # A~AC열 (29개)
             
             # 1-4행은 템플릿에서 복사 (원본과 동일)
@@ -363,8 +656,8 @@ class FacilityMetadataGenerator:
                     for col_idx in range(min(29, len(template_df.columns))):
                         result_df.iloc[row_idx, col_idx] = template_df.iloc[row_idx, col_idx]
             
-            # 5행부터 시설물 데이터 입력
-            for idx, instance in enumerate(instances):
+            # 5행부터 시설물 데이터 입력 (정렬된 순서로)
+            for idx, instance in enumerate(sorted_instances):
                 row_idx = 4 + idx  # 5행부터 시작
                 
                 # A열: 공백 (0열)

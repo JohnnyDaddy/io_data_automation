@@ -73,24 +73,24 @@ class MetadataGenerator:
         try:
             for _, row in df.iterrows():
                 if pd.notna(row['역사명']) and pd.notna(row['역사코드']):
-                    # H열 값 직접 읽기 (인덱스 7 = H열)
-                    h_column_value = None
-                    if len(row) > 7 and pd.notna(row.iloc[7]):
-                        h_column_value = str(row.iloc[7])
+                    # E열 값 직접 읽기 (인덱스 4 = E열)
+                    e_column_value = None
+                    if len(row) > 4 and pd.notna(row.iloc[4]):
+                        e_column_value = str(row.iloc[4])
                     
                     station = StationInfo(
                         line_number=int(row['호선']) if pd.notna(row['호선']) else 0,
                         station_name=str(row['역사명']),
                         station_abbr=str(row['역사약칭']) if pd.notna(row['역사약칭']) else "",
                         station_code=int(row['역사코드']),
-                        plc_slave_id=float(row['조명 PLC  Slave Id']) if pd.notna(row['조명 PLC  Slave Id']) else None,
-                        facility_uuid=h_column_value  # 3번 시트 H열 값
+                        facility_uuid=e_column_value  # 3번 시트 E열 값
                     )
                     
                     # 추가 속성들을 저장
                     additional = {}
+                    excluded_columns = ['호선', '역사명', '역사약칭', '역사코드']
                     for col in df.columns:
-                        if col not in ['호선', '역사명', '역사약칭', '역사코드', '조명 PLC  Slave Id', '조명 시설물 분류 UUID']:
+                        if col not in excluded_columns:
                             if pd.notna(row[col]):
                                 additional[col] = row[col]
                     station.additional_attributes = additional

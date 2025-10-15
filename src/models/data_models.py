@@ -47,7 +47,6 @@ class StationInfo:
     station_name: str          # 역사명
     station_abbr: str          # 역사약칭
     station_code: int          # 역사코드
-    plc_slave_id: Optional[float] = None   # PLC Slave ID
     facility_uuid: Optional[str] = None    # 시설물 분류 UUID
     additional_attributes: Dict[str, Any] = field(default_factory=dict)
 

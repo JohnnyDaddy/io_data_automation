@@ -548,6 +548,13 @@ class MainApplication:
             
         selected_facilities = list(self.selected_facilities)
         
+        # 고정 수량 시설물들을 자동으로 추가 (시설물 설정에서 제외되어 있지만 생성 시에는 필요)
+        fixed_quantity_facilities = ["32", "33", "34", "35", "36", "37", "41"]
+        for facility_code in fixed_quantity_facilities:
+            if facility_code not in selected_facilities:
+                selected_facilities.append(facility_code)
+                self.log_message(f"🔧 고정 수량 시설물 자동 추가: {facility_code}")
+        
         def generate():
             try:
                 self.set_status("메타데이터 생성 중...")
@@ -611,13 +618,30 @@ class MainApplication:
                             # 시설물 유형 정보를 FacilityMetadataGenerator에 전달
                             self.facility_generator.facility_types = self.metadata_generator.facility_types
                             
+                            # 24번 시설물 상선/하선 정보 가져오기
+                            air_cleaner_counts = {}
+                            if 'air_cleaner_counts' in self.facility_config and '24' in self.facility_config['air_cleaner_counts']:
+                                station_key = f"{station.line_number}_{station.station_abbr}"
+                                if station_key in self.facility_config['air_cleaner_counts']['24']:
+                                    air_cleaner_counts = {'24': self.facility_config['air_cleaner_counts']['24'][station_key]}
+                            
+                            # 개별 부속시설물 정보 가져오기
+                            station_key = f"{station.line_number}_{station.station_abbr}"
+                            individual_sub_counts = {}
+                            if 'individual_sub_counts' in self.facility_config:
+                                for facility_code, station_data in self.facility_config['individual_sub_counts'].items():
+                                    if station_key in station_data:
+                                        individual_sub_counts[facility_code] = station_data[station_key]
+                            
                             # 시설물 인스턴스 생성 (IO 템플릿 없이)
                             instances = self.facility_generator.generate_facility_instances(
                                 station,
                                 list(station_facility_counts.keys()),
                                 {},  # facility_data 빈 딕셔너리 (IO 시트 미사용)
-                                self.facility_config['sub_counts'],
-                                station_facility_counts
+                                self.facility_config['sub_counts'],  # 부속시설물 개수 정보
+                                station_facility_counts,  # 시설물 개수 정보
+                                air_cleaner_counts,  # 24번 시설물 상선/하선 정보
+                                individual_sub_counts  # 개별 부속시설물 정보
                             )
                             all_facility_instances.extend(instances)
                             self.log_message(f"  ✅ {station.station_name}: {len(instances)}개 시설물 인스턴스 생성")
