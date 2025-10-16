@@ -900,16 +900,29 @@ class FacilityConfigDialog:
                 print(f"DEBUG: Entry 위젯 값 설정 완료 - 코드: '{area_code_var.get()}', 이름: '{area_name_var.get()}'")
                 
                 # 영역 정보 변경 감지 (실시간 저장) - 클로저로 변수 캡처
+                # 각 영역마다 고유한 핸들러를 생성하기 위해 함수를 즉시 호출하여 클로저 생성
                 def create_area_edit_handler(sep_code_captured, area_code_var_captured, area_name_var_captured, area_code_entry_captured, area_name_entry_captured):
+                    # 캡처된 값들을 로컬 변수로 고정
+                    local_sep_code = sep_code_captured
+                    local_area_code_var = area_code_var_captured
+                    local_area_name_var = area_name_var_captured
+                    local_area_code_entry = area_code_entry_captured
+                    local_area_name_entry = area_name_entry_captured
+                    
+                    # 클로저 생성 시점에서의 값 확인
+                    print(f"DEBUG: 클로저 캡처 - 구분자: {local_sep_code}, 코드: '{local_area_code_var.get()}', 이름: '{local_area_name_var.get()}'")
+                    captured_code = local_area_code_var.get()
+                    captured_name = local_area_name_var.get()
+                    
                     def on_area_edit():
-                        # 두 가지 방법으로 값을 읽어서 비교
-                        var_code = area_code_var_captured.get().strip().upper()
-                        var_name = area_name_var_captured.get().strip()
+                        # 두 가지 방법으로 값을 읽어서 비교 - 로컬 변수 사용
+                        var_code = local_area_code_var.get().strip().upper()
+                        var_name = local_area_name_var.get().strip()
                         
-                        entry_code = area_code_entry_captured.get().strip().upper()
-                        entry_name = area_name_entry_captured.get().strip()
+                        entry_code = local_area_code_entry.get().strip().upper()
+                        entry_name = local_area_name_entry.get().strip()
                         
-                        print(f"DEBUG: 영역 편집 감지 - 구분자: {sep_code_captured}")
+                        print(f"DEBUG: 영역 편집 감지 - 구분자: {local_sep_code}")
                         print(f"DEBUG:   StringVar 값 - 코드: '{var_code}', 이름: '{var_name}'")
                         print(f"DEBUG:   Entry 값 - 코드: '{entry_code}', 이름: '{entry_name}'")
                         
@@ -921,18 +934,18 @@ class FacilityConfigDialog:
                             print(f"DEBUG: 영역 편집 시도 - 새값: {new_code} ({new_name})")
                             
                             # 현재 위젯의 원래 값을 찾기 위해 data에서 현재 영역의 인덱스 찾기
-                            areas_list = data.get("areas", {}).get(sep_code_captured, [])
+                            areas_list = data.get("areas", {}).get(local_sep_code, [])
                             vs_areas = None
                             
                             if (station_key in self.ventilation_structures and 
                                 facility_type in self.ventilation_structures[station_key] and
                                 "areas" in self.ventilation_structures[station_key][facility_type] and
-                                sep_code_captured in self.ventilation_structures[station_key][facility_type]["areas"]):
-                                vs_areas = self.ventilation_structures[station_key][facility_type]["areas"][sep_code_captured]
+                                local_sep_code in self.ventilation_structures[station_key][facility_type]["areas"]):
+                                vs_areas = self.ventilation_structures[station_key][facility_type]["areas"][local_sep_code]
                             
                             # 현재 영역의 인덱스를 찾기 (위젯의 위치 기준)
                             current_index = None
-                            widget_parent = area_code_entry_captured.master.master  # area_frame
+                            widget_parent = local_area_code_entry.master.master  # area_frame
                             parent_children = list(widget_parent.master.winfo_children())  # areas_list_frame의 자식들
                             
                             for i, child in enumerate(parent_children):
@@ -953,7 +966,7 @@ class FacilityConfigDialog:
                                     print(f"DEBUG: data 업데이트 완료 - {old_code} -> {new_code}")
                                     
                                     # 설비 개수 데이터 키 변경  
-                                    equipment_counts = data.get("equipment_counts", {}).get(sep_code_captured, {})
+                                    equipment_counts = data.get("equipment_counts", {}).get(local_sep_code, {})
                                     if old_code != new_code and old_code in equipment_counts:
                                         equipment_counts[new_code] = equipment_counts.pop(old_code)
                                 
@@ -965,40 +978,68 @@ class FacilityConfigDialog:
                                     vs_areas[current_index] = {"code": new_code, "name": new_name}
                                     print(f"DEBUG: ventilation_structures 업데이트 완료 - {old_code} -> {new_code}")
                     
-                    # 이벤트 핸들러들도 클로저 안에 포함
+                    # 이벤트 핸들러들도 로컬 변수 사용
                     def delayed_save(*args):
-                        print(f"DEBUG: trace 이벤트 트리거됨 - 구분자: {sep_code_captured}, 코드: '{area_code_var_captured.get()}', 이름: '{area_name_var_captured.get()}'")
+                        print(f"DEBUG: trace 이벤트 트리거됨 - 구분자: {local_sep_code}, 코드: '{local_area_code_var.get()}', 이름: '{local_area_name_var.get()}'")
                         self.dialog.after_idle(on_area_edit)
                     
                     def on_focus_out(event, entry_type):
-                        print(f"DEBUG: {entry_type} FocusOut 이벤트 - 구분자: {sep_code_captured}, 코드: '{area_code_var_captured.get()}', 이름: '{area_name_var_captured.get()}'")
-                        on_area_edit()
+                        # 실제 이벤트가 발생한 위젯이 캡처된 위젯과 같은지 확인
+                        actual_widget = event.widget
+                        if actual_widget == local_area_code_entry or actual_widget == local_area_name_entry:
+                            print(f"DEBUG: {entry_type} FocusOut 이벤트 - 구분자: {local_sep_code}, 코드: '{local_area_code_var.get()}', 이름: '{local_area_name_var.get()}'")
+                            print(f"DEBUG: 올바른 위젯에서 이벤트 발생 - {actual_widget}")
+                            on_area_edit()
+                        else:
+                            print(f"DEBUG: 잘못된 위젯에서 이벤트 발생 - 실제: {actual_widget}, 예상: {local_area_code_entry} / {local_area_name_entry}")
+                            # 잘못된 이벤트는 무시
                     
                     def on_return(event, entry_type):
-                        print(f"DEBUG: {entry_type} Return 이벤트 - 구분자: {sep_code_captured}, 코드: '{area_code_var_captured.get()}', 이름: '{area_name_var_captured.get()}'")
-                        on_area_edit()
+                        # 실제 이벤트가 발생한 위젯이 캡처된 위젯과 같은지 확인
+                        actual_widget = event.widget
+                        if actual_widget == local_area_code_entry or actual_widget == local_area_name_entry:
+                            print(f"DEBUG: {entry_type} Return 이벤트 - 구분자: {local_sep_code}, 코드: '{local_area_code_var.get()}', 이름: '{local_area_name_var.get()}'")
+                            print(f"DEBUG: 올바른 위젯에서 이벤트 발생 - {actual_widget}")
+                            on_area_edit()
+                        else:
+                            print(f"DEBUG: 잘못된 위젯에서 Return 이벤트 발생 - 무시")
+                            # 잘못된 이벤트는 무시
                     
-                    return on_area_edit, delayed_save, on_focus_out, on_return
+                    # 각 Entry별 개별 이벤트 핸들러 생성 (클로저 내부)
+                    def create_code_focus_out_handler():
+                        def handler(event):
+                            on_focus_out(event, '코드')
+                        return handler
+                    
+                    def create_name_focus_out_handler():
+                        def handler(event):
+                            on_focus_out(event, '이름')
+                        return handler
+                    
+                    def create_code_return_handler():
+                        def handler(event):
+                            on_return(event, '코드')
+                        return handler
+                    
+                    def create_name_return_handler():
+                        def handler(event):
+                            on_return(event, '이름')
+                        return handler
+                    
+                    return (on_area_edit, delayed_save, on_focus_out, on_return,
+                            create_code_focus_out_handler(), create_name_focus_out_handler(),
+                            create_code_return_handler(), create_name_return_handler())
                 
-                # 실제 핸들러 생성 (모든 함수를 반환받음)
-                on_area_edit, delayed_save, on_focus_out, on_return = create_area_edit_handler(sep_code, area_code_var, area_name_var, area_code_entry, area_name_entry)
+                # 실제 핸들러 생성 (모든 함수를 반환받음) - 디버그 정보 추가
+                print(f"DEBUG: 핸들러 생성 중 - 구분자: {sep_code}, 영역: {area_code} ({area_name})")
+                (on_area_edit, delayed_save, on_focus_out, on_return,
+                 code_focus_out_handler, name_focus_out_handler,
+                 code_return_handler, name_return_handler) = create_area_edit_handler(sep_code, area_code_var, area_name_var, area_code_entry, area_name_entry)
                 
                 area_code_var.trace('w', delayed_save)
                 area_name_var.trace('w', delayed_save)
                 
-                # 포커스 이벤트도 유지 - 클로저에서 반환된 함수들을 사용
-                def code_focus_out_handler(event):
-                    on_focus_out(event, '코드')
-                    
-                def name_focus_out_handler(event):
-                    on_focus_out(event, '이름')
-                    
-                def code_return_handler(event):
-                    on_return(event, '코드')
-                    
-                def name_return_handler(event):
-                    on_return(event, '이름')
-                
+                # 클로저에서 반환된 개별 핸들러들을 직접 바인딩
                 area_code_entry.bind('<FocusOut>', code_focus_out_handler)
                 area_name_entry.bind('<FocusOut>', name_focus_out_handler)
                 area_code_entry.bind('<Return>', code_return_handler)
