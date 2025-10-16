@@ -22,12 +22,16 @@ class FacilityConfigDialog:
         self.facility_abbreviations = {}
         self.facility_counts = {}  # {facility_type_str: {station: count}}
         self.sub_facility_counts = {}  # {facility_type_str: count}
+        self.ventilation_structures = {}  # 환기시설 구조 정보
         
         # 기본 약칭 로드
         self._load_default_abbreviations()
         
         # 저장된 개수 설정 로드
         self._load_facility_counts()
+        
+        # 환기시설 구조 로드
+        self._load_ventilation_structures()
         
         self._create_dialog()
         
@@ -148,6 +152,31 @@ class FacilityConfigDialog:
         except Exception as e:
             print(f"개수 설정 저장 실패: {e}")
     
+    def _load_ventilation_structures(self):
+        """환기시설 구조 설정 로드"""
+        config_file = Path("config/ventilation_structures.json")
+        
+        if config_file.exists():
+            try:
+                with open(config_file, 'r', encoding='utf-8') as f:
+                    self.ventilation_structures = json.load(f)
+            except Exception as e:
+                print(f"환기시설 구조 로드 실패: {e}")
+                self.ventilation_structures = {}
+    
+    def _save_ventilation_structures(self):
+        """환기시설 구조 설정 저장"""
+        config_dir = Path("config")
+        config_dir.mkdir(exist_ok=True)
+        
+        config_file = config_dir / "ventilation_structures.json"
+        
+        try:
+            with open(config_file, 'w', encoding='utf-8') as f:
+                json.dump(self.ventilation_structures, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            print(f"환기시설 구조 저장 실패: {e}")
+    
     def _create_dialog(self):
         """대화상자 생성"""
         self.dialog = tk.Toplevel(self.parent)
@@ -194,10 +223,13 @@ class FacilityConfigDialog:
         # 1. 역사별 개수 설정 탭
         self._create_count_tab(notebook)
         
-        # 2. 부속시설물 설정 탭
+        # 2. 환기시설 설정 탭
+        self._create_ventilation_tab(notebook)
+        
+        # 3. 부속시설물 설정 탭
         self._create_sub_facility_tab(notebook)
         
-        # 3. 약칭 설정 탭
+        # 4. 약칭 설정 탭
         self._create_abbreviation_tab(notebook)
         
         # 버튼 프레임
@@ -325,9 +357,9 @@ class FacilityConfigDialog:
         
         self.count_entries = {}
         
-        # 고정 수량 시설물 (사용자 설정 제외)
+        # 고정 수량 시설물 및 환기시설 (사용자 설정 제외)
         fixed_quantity_facilities = {
-            "32", "33", "34", "35", "36", "37", "41"
+            "32", "33", "34", "35", "36", "37", "38", "39", "40", "41"
         }
         
         # 각 시설물별 역사별 개수 입력
@@ -392,12 +424,855 @@ class FacilityConfigDialog:
                     )
                     spinbox.grid(row=row_idx, column=col_idx, padx=5, pady=2)
                     
-                    # 값 변경 이벤트 바인딩
-                    count_var.trace('w', lambda *args: self._update_sub_facility_counts())
+                    # 값 변경 이벤트 바인딩 (debounced)
+                    # count_var.trace('w', lambda *args: self._update_sub_facility_counts())  # 성능상 비활성화
                     
                     self.count_entries[code][station_key] = count_var
             
             row_idx += 1
+    
+    def _create_ventilation_tab(self, notebook):
+        """환기시설 설정 탭 생성"""
+        vent_frame = ttk.Frame(notebook)
+        notebook.add(vent_frame, text="🌬️ 환기시설")
+        
+        # 설명
+        desc_frame = ttk.Frame(vent_frame)
+        desc_frame.pack(fill=tk.X, pady=5)
+        
+        ttk.Label(
+            desc_frame,
+            text="역사별 환기시설 구조를 설정합니다. (38: 급기, 39: 배기, 40: 본선환기)",
+            font=("Arial", 9)
+        ).pack()
+        
+        # 역사별 탭
+        station_notebook = ttk.Notebook(vent_frame)
+        station_notebook.pack(fill=tk.BOTH, expand=True, pady=5)
+        
+        self.ventilation_entries = {}  # 각 역사별 환기시설 설정 저장
+        
+        for station_key, station_info in self.selected_stations.items():
+            self._create_station_ventilation_tab(station_notebook, station_key, station_info)
+    
+    def _create_station_ventilation_tab(self, notebook, station_key, station_info):
+        """개별 역사의 환기시설 설정 탭"""
+        station_frame = ttk.Frame(notebook)
+        display_name = f"{station_info.station_name}({station_info.line_number}호선)"
+        notebook.add(station_frame, text=display_name)
+        
+        # 스크롤 가능한 프레임
+        canvas = tk.Canvas(station_frame)
+        scrollbar = ttk.Scrollbar(station_frame, orient="vertical", command=canvas.yview)
+        scrollable_frame = ttk.Frame(canvas)
+        
+        def configure_scroll_region(event):
+            canvas.configure(scrollregion=canvas.bbox("all"))
+        
+        def bind_mousewheel(event):
+            canvas.bind_all("<MouseWheel>", on_mousewheel)
+        
+        def unbind_mousewheel(event):
+            canvas.unbind_all("<MouseWheel>")
+        
+        def on_mousewheel(event):
+            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
+        
+        scrollable_frame.bind("<Configure>", configure_scroll_region)
+        canvas.bind('<Enter>', bind_mousewheel)
+        canvas.bind('<Leave>', unbind_mousewheel)
+        
+        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
+        canvas.configure(yscrollcommand=scrollbar.set)
+        
+        canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # 환기시설 유형별 설정 섹션
+        self.ventilation_entries[station_key] = {}
+        
+        # 38번+39번: 환기실 (공조기,급기,배기 통합)
+        self._create_unified_facility_section(scrollable_frame, station_key, "38_39", "환기실", 
+                                            [
+                                                {"code": "A", "name": "환기실A"}, 
+                                                {"code": "B", "name": "환기실B"}, 
+                                                {"code": "C", "name": "환기실C"}, 
+                                                {"code": "D", "name": "환기실D"}, 
+                                                {"code": "E", "name": "환기실E"}
+                                            ], 
+                                            ["공조기", "급기", "배기"])
+        
+        # 40번: 본선환기
+        self._create_facility_section(scrollable_frame, station_key, "40", "본선환기",
+                                    [
+                                        {"code": "UP", "name": "상선"}, 
+                                        {"code": "DOWN", "name": "하선"}
+                                    ], 
+                                    ["송풍기"])
+    
+    def _create_unified_facility_section(self, parent, station_key, facility_type, title, available_separators, available_equipment):
+        """통합 환기시설 섹션 생성 (38+39번)"""
+        # 메인 프레임
+        main_frame = ttk.LabelFrame(parent, text=f"{title} (38+39번)", padding="10")
+        main_frame.pack(fill=tk.X, pady=5, padx=5)
+        
+        # 저장된 데이터 불러오기 (데이터 구조 초기화)
+        if station_key not in self.ventilation_structures:
+            self.ventilation_structures[station_key] = {}
+        if facility_type not in self.ventilation_structures[station_key]:
+            self.ventilation_structures[station_key][facility_type] = {
+                "separators": [],
+                "areas": {},
+                "equipment_counts": {}
+            }
+        
+        saved_data = self.ventilation_structures[station_key][facility_type]
+        
+        self.ventilation_entries[station_key][facility_type] = {
+            "separators": [],
+            "areas": {},
+            "equipment_counts": {},
+            "widgets": {}
+        }
+        
+        # 구분자 설정 프레임
+        sep_frame = ttk.LabelFrame(main_frame, text="구분자 설정", padding="5")
+        sep_frame.pack(fill=tk.X, pady=2)
+        
+        # 구분자 목록 프레임 (스크롤 가능)
+        sep_canvas = tk.Canvas(sep_frame, height=150)
+        sep_scrollbar = ttk.Scrollbar(sep_frame, orient="vertical", command=sep_canvas.yview)
+        sep_scrollable = ttk.Frame(sep_canvas)
+        
+        sep_canvas.create_window((0, 0), window=sep_scrollable, anchor="nw")
+        sep_canvas.configure(yscrollcommand=sep_scrollbar.set)
+        
+        sep_canvas.pack(side="left", fill="both", expand=True)
+        sep_scrollbar.pack(side="right", fill="y")
+        
+        # 구분자 추가 버튼
+        add_sep_btn = ttk.Button(sep_frame, text="+ 구분자 추가", 
+                                command=lambda: self._add_separator(station_key, facility_type))
+        add_sep_btn.pack(pady=2)
+        
+        self.ventilation_entries[station_key][facility_type]["widgets"]["separators_frame"] = sep_scrollable
+        self.ventilation_entries[station_key][facility_type]["available_equipment"] = available_equipment
+        
+        # 구분자별 영역 설정 프레임
+        areas_frame = ttk.LabelFrame(main_frame, text="영역 및 설비 설정", padding="5")
+        areas_frame.pack(fill=tk.BOTH, expand=True, pady=2)
+        
+        self.ventilation_entries[station_key][facility_type]["widgets"]["areas_frame"] = areas_frame
+        
+        # 초기 구분자 설정 생성
+        self._update_separators_frame(station_key, facility_type, saved_data, available_separators)
+        
+        # 초기 영역 설정 생성
+        self._update_areas_frame(station_key, facility_type, saved_data)
+
+    def _create_facility_section(self, parent, station_key, facility_type, title, available_separators, available_equipment):
+        """개별 환기시설 유형 섹션 생성"""
+        # 메인 프레임
+        main_frame = ttk.LabelFrame(parent, text=f"{title} ({facility_type}번)", padding="10")
+        main_frame.pack(fill=tk.X, pady=5, padx=5)
+        
+        # 저장된 데이터 불러오기 (데이터 구조 초기화)
+        if station_key not in self.ventilation_structures:
+            self.ventilation_structures[station_key] = {}
+        if facility_type not in self.ventilation_structures[station_key]:
+            self.ventilation_structures[station_key][facility_type] = {
+                "separators": [],
+                "areas": {},
+                "equipment_counts": {}
+            }
+        
+        saved_data = self.ventilation_structures[station_key][facility_type]
+        
+        self.ventilation_entries[station_key][facility_type] = {
+            "separators": [],
+            "areas": {},
+            "equipment_counts": {},
+            "widgets": {}
+        }
+        
+        # 구분자 설정 프레임
+        sep_frame = ttk.LabelFrame(main_frame, text="구분자 설정", padding="5")
+        sep_frame.pack(fill=tk.X, pady=2)
+        
+        # 구분자 목록 프레임 (스크롤 가능)
+        sep_canvas = tk.Canvas(sep_frame, height=100)
+        sep_scrollbar = ttk.Scrollbar(sep_frame, orient="vertical", command=sep_canvas.yview)
+        sep_scrollable = ttk.Frame(sep_canvas)
+        
+        sep_canvas.create_window((0, 0), window=sep_scrollable, anchor="nw")
+        sep_canvas.configure(yscrollcommand=sep_scrollbar.set)
+        
+        sep_canvas.pack(side="left", fill="both", expand=True)
+        sep_scrollbar.pack(side="right", fill="y")
+        
+        # 구분자 추가 버튼
+        add_sep_btn = ttk.Button(sep_frame, text="+ 구분자 추가", 
+                                command=lambda: self._add_separator(station_key, facility_type))
+        add_sep_btn.pack(pady=2)
+        
+        self.ventilation_entries[station_key][facility_type]["widgets"]["separators_frame"] = sep_scrollable
+        self.ventilation_entries[station_key][facility_type]["available_equipment"] = available_equipment
+        
+        # 구분자별 영역 설정 프레임
+        areas_frame = ttk.LabelFrame(main_frame, text="영역 및 설비 설정", padding="5")
+        areas_frame.pack(fill=tk.BOTH, expand=True, pady=2)
+        
+        self.ventilation_entries[station_key][facility_type]["widgets"]["areas_frame"] = areas_frame
+        
+        # 초기 구분자 설정 생성
+        self._update_separators_frame(station_key, facility_type, saved_data, available_separators)
+        
+        # 초기 영역 설정 생성
+        self._update_areas_frame(station_key, facility_type, saved_data)
+    
+    def _add_separator(self, station_key, facility_type):
+        """구분자 추가"""
+        # 입력 다이얼로그
+        dialog = tk.Toplevel(self.dialog)
+        dialog.title("구분자 추가")
+        dialog.geometry("300x150")
+        dialog.transient(self.dialog)
+        dialog.grab_set()
+        
+        # 중앙에 배치
+        dialog.update_idletasks()
+        x = dialog.winfo_reqwidth() // 2
+        y = dialog.winfo_reqheight() // 2
+        dialog.geometry(f"300x150+{x}+{y}")
+        
+        frame = ttk.Frame(dialog, padding="10")
+        frame.pack(fill=tk.BOTH, expand=True)
+        
+        ttk.Label(frame, text="구분자 코드 (영문):").pack(anchor=tk.W)
+        code_var = tk.StringVar()
+        code_entry = ttk.Entry(frame, textvariable=code_var, width=20)
+        code_entry.pack(fill=tk.X, pady=2)
+        code_entry.focus()
+        
+        ttk.Label(frame, text="구분자 이름:").pack(anchor=tk.W, pady=(10, 0))
+        name_var = tk.StringVar()
+        name_entry = ttk.Entry(frame, textvariable=name_var, width=20)
+        name_entry.pack(fill=tk.X, pady=2)
+        
+        def save_separator():
+            code = code_var.get().strip().upper()
+            name = name_var.get().strip()
+            
+            if not code or not name:
+                messagebox.showerror("오류", "코드와 이름을 모두 입력해주세요.")
+                return
+            
+            if not code.replace('_', '').isalnum():
+                messagebox.showerror("오류", "코드는 영문, 숫자, 언더스코어만 가능합니다.")
+                return
+            
+            # 데이터 구조 초기화 (기존 데이터 보존)
+            if station_key not in self.ventilation_structures:
+                self.ventilation_structures[station_key] = {}
+            if facility_type not in self.ventilation_structures[station_key]:
+                self.ventilation_structures[station_key][facility_type] = {
+                    "separators": [],
+                    "areas": {},
+                    "equipment_counts": {}
+                }
+            
+            # 개별 키가 없는 경우에만 초기화
+            if "separators" not in self.ventilation_structures[station_key][facility_type]:
+                self.ventilation_structures[station_key][facility_type]["separators"] = []
+            if "areas" not in self.ventilation_structures[station_key][facility_type]:
+                self.ventilation_structures[station_key][facility_type]["areas"] = {}
+            if "equipment_counts" not in self.ventilation_structures[station_key][facility_type]:
+                self.ventilation_structures[station_key][facility_type]["equipment_counts"] = {}
+            
+            # 구분자 정보 저장
+            separator_info = {"code": code, "name": name}
+            self.ventilation_structures[station_key][facility_type]["separators"].append(separator_info)
+            
+            # 기본 영역 추가
+            self.ventilation_structures[station_key][facility_type]["areas"][code] = [{"code": "AREA1", "name": "영역1"}]
+            
+            # UI 업데이트
+            available_separators = self.ventilation_entries[station_key][facility_type].get("default_separators", [])
+            self._update_separators_frame(station_key, facility_type, 
+                                        self.ventilation_structures[station_key][facility_type], 
+                                        available_separators)
+            self._update_areas_frame(station_key, facility_type, 
+                                   self.ventilation_structures[station_key][facility_type])
+            
+            dialog.destroy()
+        
+        btn_frame = ttk.Frame(frame)
+        btn_frame.pack(fill=tk.X, pady=(10, 0))
+        
+        ttk.Button(btn_frame, text="확인", command=save_separator).pack(side=tk.RIGHT, padx=(10, 0))
+        ttk.Button(btn_frame, text="취소", command=dialog.destroy).pack(side=tk.RIGHT)
+
+    def _update_separators_frame(self, station_key, facility_type, data, default_separators):
+        """구분자 프레임 업데이트"""
+        separators_frame = self.ventilation_entries[station_key][facility_type]["widgets"]["separators_frame"]
+        
+        # 기존 위젯 제거
+        for widget in separators_frame.winfo_children():
+            widget.destroy()
+        
+        # 기본 구분자들 저장 (참조용)
+        self.ventilation_entries[station_key][facility_type]["default_separators"] = default_separators
+        
+        current_separators = data.get("separators", [])
+        
+        # 기본 구분자가 없으면 기본값 추가
+        if not current_separators:
+            for sep in default_separators:
+                current_separators.append(sep)
+            # 실제 데이터에도 저장
+            data["separators"] = current_separators
+            # ventilation_structures에도 저장
+            if station_key not in self.ventilation_structures:
+                self.ventilation_structures[station_key] = {}
+            if facility_type not in self.ventilation_structures[station_key]:
+                self.ventilation_structures[station_key][facility_type] = {}
+            self.ventilation_structures[station_key][facility_type]["separators"] = current_separators
+        
+        row_idx = 0
+        for sep_info in current_separators:
+            frame = ttk.Frame(separators_frame)
+            frame.pack(fill=tk.X, pady=2)
+            
+            # 구분자 정보 표시/편집
+            ttk.Label(frame, text="코드:", width=8).pack(side=tk.LEFT)
+            
+            code_var = tk.StringVar(value=sep_info.get("code", ""))
+            code_entry = ttk.Entry(frame, textvariable=code_var, width=8)
+            code_entry.pack(side=tk.LEFT, padx=2)
+            
+            ttk.Label(frame, text="이름:", width=8).pack(side=tk.LEFT, padx=(10, 0))
+            
+            name_var = tk.StringVar(value=sep_info.get("name", ""))
+            name_entry = ttk.Entry(frame, textvariable=name_var, width=15)
+            name_entry.pack(side=tk.LEFT, padx=2)
+            
+            # 변경 감지 (성능상 비활성화)
+            def on_separator_edit(code_var=code_var, name_var=name_var, old_code=sep_info.get("code", "")):
+                new_code = code_var.get().strip().upper()
+                new_name = name_var.get().strip()
+                
+                if new_code and new_name:
+                    # 기존 구분자 정보 업데이트
+                    for i, sep in enumerate(current_separators):
+                        if sep.get("code") == old_code:
+                            current_separators[i] = {"code": new_code, "name": new_name}
+                            
+                            # 영역 데이터도 업데이트 (키 변경)
+                            if old_code != new_code:
+                                areas_data = data.get("areas", {})
+                                equipment_data = data.get("equipment_counts", {})
+                                
+                                if old_code in areas_data:
+                                    areas_data[new_code] = areas_data.pop(old_code)
+                                if old_code in equipment_data:
+                                    equipment_data[new_code] = equipment_data.pop(old_code)
+                            
+                            break
+            
+            # 성능상 trace 비활성화 - 사용자가 Enter 키를 누르거나 포커스를 잃을 때만 업데이트
+            # code_var.trace('w', lambda *args, func=on_separator_edit: func())
+            # name_var.trace('w', lambda *args, func=on_separator_edit: func())
+            
+            # 대신 포커스 이벤트 사용
+            code_entry.bind('<FocusOut>', lambda e, func=on_separator_edit: func())
+            name_entry.bind('<FocusOut>', lambda e, func=on_separator_edit: func())
+            code_entry.bind('<Return>', lambda e, func=on_separator_edit: func())
+            name_entry.bind('<Return>', lambda e, func=on_separator_edit: func())
+            
+            # 삭제 버튼
+            if len(current_separators) > 1:  # 최소 1개는 유지
+                sep_code_to_delete = sep_info.get("code", "")
+                delete_btn = ttk.Button(frame, text="❌", width=3,
+                          command=lambda code=sep_code_to_delete: self._remove_separator(station_key, facility_type, code))
+                delete_btn.pack(side=tk.RIGHT)
+            
+            row_idx += 1
+
+    def _remove_separator(self, station_key, facility_type, separator_code):
+        """구분자 제거"""
+        print(f"DEBUG: 구분자 제거 시도 - station: {station_key}, facility: {facility_type}, code: {separator_code}")
+        
+        # 데이터 구조 초기화 (없으면 생성)
+        if station_key not in self.ventilation_structures:
+            self.ventilation_structures[station_key] = {}
+        if facility_type not in self.ventilation_structures[station_key]:
+            self.ventilation_structures[station_key][facility_type] = {
+                "separators": [],
+                "areas": {},
+                "equipment_counts": {}
+            }
+        
+        data = self.ventilation_structures[station_key][facility_type]
+        separators = data.get("separators", [])
+        
+        print(f"DEBUG: 제거 전 구분자 목록: {separators}")
+        
+        # 구분자 제거 (최소 1개는 유지)
+        remaining_separators = [sep for sep in separators if sep.get("code") != separator_code]
+        
+        if len(remaining_separators) > 0:  # 최소 1개는 유지
+            data["separators"] = remaining_separators
+            
+            # 관련 데이터 제거
+            if separator_code in data.get("areas", {}):
+                del data["areas"][separator_code]
+            if separator_code in data.get("equipment_counts", {}):
+                del data["equipment_counts"][separator_code]
+            
+            print(f"DEBUG: 제거 후 구분자 목록: {data['separators']}")
+            
+            # UI 업데이트
+            available_separators = self.ventilation_entries[station_key][facility_type].get("default_separators", [])
+            self._update_separators_frame(station_key, facility_type, data, available_separators)
+            self._update_areas_frame(station_key, facility_type, data)
+        else:
+            print("DEBUG: 최소 1개 구분자는 유지해야 합니다")
+    
+    def _update_areas_frame(self, station_key, facility_type, data):
+        """구분자별 영역 설정 프레임 업데이트"""
+        areas_frame = self.ventilation_entries[station_key][facility_type]["widgets"]["areas_frame"]
+        
+        # 기존 위젯 제거
+        for widget in areas_frame.winfo_children():
+            widget.destroy()
+        
+        separators = data.get("separators", [])
+        available_equipment = self.ventilation_entries[station_key][facility_type]["available_equipment"]
+        
+        for sep_info in separators:
+            sep_code = sep_info.get("code", "") if isinstance(sep_info, dict) else str(sep_info)
+            sep_name = sep_info.get("name", sep_code) if isinstance(sep_info, dict) else str(sep_info)
+            
+            # 구분자별 프레임
+            sep_frame = ttk.LabelFrame(areas_frame, text=f"구분자: {sep_name} ({sep_code})", padding="5")
+            sep_frame.pack(fill=tk.X, pady=2)
+            
+            # 영역 목록 프레임
+            areas_list_frame = ttk.Frame(sep_frame)
+            areas_list_frame.pack(fill=tk.X, pady=2)
+            
+            ttk.Label(areas_list_frame, text="영역 목록:", font=("Arial", 9, "bold")).pack(anchor=tk.W)
+            
+            # 영역 추가 버튼
+            btn_frame = ttk.Frame(areas_list_frame)
+            btn_frame.pack(fill=tk.X, pady=2)
+            
+            ttk.Button(btn_frame, text="+ 영역 추가", 
+                      command=lambda s=sep_code: self._add_area(station_key, facility_type, s)).pack(side=tk.LEFT)
+            
+            # 영역별 설비 설정
+            areas = data.get("areas", {}).get(sep_code, [{"code": "AREA1", "name": "영역1"}])
+            equipment_counts = data.get("equipment_counts", {}).get(sep_code, {})
+            
+            for area_info in areas:
+                area_code = area_info.get("code", "") if isinstance(area_info, dict) else str(area_info)
+                area_name = area_info.get("name", area_code) if isinstance(area_info, dict) else str(area_info)
+                
+                print(f"DEBUG: 영역 UI 생성 - {sep_code}: {area_code} -> {area_name} (원본: {area_info})")
+                
+                area_frame = ttk.Frame(areas_list_frame)
+                area_frame.pack(fill=tk.X, pady=1)
+                
+                # 영역명 편집 가능한 입력
+                area_edit_frame = ttk.Frame(area_frame)
+                area_edit_frame.pack(side=tk.LEFT)
+                
+                ttk.Label(area_edit_frame, text="코드:", font=("Arial", 8)).pack(side=tk.LEFT)
+                area_code_var = tk.StringVar(value=area_code)
+                area_code_entry = ttk.Entry(area_edit_frame, textvariable=area_code_var, width=8)
+                area_code_entry.pack(side=tk.LEFT, padx=2)
+                
+                ttk.Label(area_edit_frame, text="이름:", font=("Arial", 8)).pack(side=tk.LEFT, padx=(5, 0))
+                area_name_var = tk.StringVar(value=area_name)
+                area_name_entry = ttk.Entry(area_edit_frame, textvariable=area_name_var, width=10)
+                area_name_entry.pack(side=tk.LEFT, padx=2)
+                
+                print(f"DEBUG: Entry 위젯 값 설정 완료 - 코드: '{area_code_var.get()}', 이름: '{area_name_var.get()}'")
+                
+                # 영역 정보 변경 감지 (실시간 저장) - 클로저로 변수 캡처
+                def create_area_edit_handler(sep_code_captured, area_code_var_captured, area_name_var_captured, area_code_entry_captured, area_name_entry_captured):
+                    def on_area_edit():
+                        # 두 가지 방법으로 값을 읽어서 비교
+                        var_code = area_code_var_captured.get().strip().upper()
+                        var_name = area_name_var_captured.get().strip()
+                        
+                        entry_code = area_code_entry_captured.get().strip().upper()
+                        entry_name = area_name_entry_captured.get().strip()
+                        
+                        print(f"DEBUG: 영역 편집 감지 - 구분자: {sep_code_captured}")
+                        print(f"DEBUG:   StringVar 값 - 코드: '{var_code}', 이름: '{var_name}'")
+                        print(f"DEBUG:   Entry 값 - 코드: '{entry_code}', 이름: '{entry_name}'")
+                        
+                        # 실제 Entry 위젯의 값을 사용
+                        new_code = entry_code
+                        new_name = entry_name
+                        
+                        if new_code and new_name:
+                            print(f"DEBUG: 영역 편집 시도 - 새값: {new_code} ({new_name})")
+                            
+                            # 현재 위젯의 원래 값을 찾기 위해 data에서 현재 영역의 인덱스 찾기
+                            areas_list = data.get("areas", {}).get(sep_code_captured, [])
+                            vs_areas = None
+                            
+                            if (station_key in self.ventilation_structures and 
+                                facility_type in self.ventilation_structures[station_key] and
+                                "areas" in self.ventilation_structures[station_key][facility_type] and
+                                sep_code_captured in self.ventilation_structures[station_key][facility_type]["areas"]):
+                                vs_areas = self.ventilation_structures[station_key][facility_type]["areas"][sep_code_captured]
+                            
+                            # 현재 영역의 인덱스를 찾기 (위젯의 위치 기준)
+                            current_index = None
+                            widget_parent = area_code_entry_captured.master.master  # area_frame
+                            parent_children = list(widget_parent.master.winfo_children())  # areas_list_frame의 자식들
+                            
+                            for i, child in enumerate(parent_children):
+                                if child == widget_parent:
+                                    # "영역 목록:" 라벨과 버튼 프레임을 제외하고 실제 영역 인덱스 계산
+                                    area_widgets = [w for w in parent_children if isinstance(w, ttk.Frame) and any(isinstance(c, ttk.Frame) for c in w.winfo_children())]
+                                    if widget_parent in area_widgets:
+                                        current_index = area_widgets.index(widget_parent)
+                                        break
+                            
+                            if current_index is not None and areas_list:
+                                # data 업데이트
+                                if current_index < len(areas_list):
+                                    old_area_info = areas_list[current_index]
+                                    old_code = old_area_info.get("code", "") if isinstance(old_area_info, dict) else str(old_area_info)
+                                    
+                                    areas_list[current_index] = {"code": new_code, "name": new_name}
+                                    print(f"DEBUG: data 업데이트 완료 - {old_code} -> {new_code}")
+                                    
+                                    # 설비 개수 데이터 키 변경  
+                                    equipment_counts = data.get("equipment_counts", {}).get(sep_code_captured, {})
+                                    if old_code != new_code and old_code in equipment_counts:
+                                        equipment_counts[new_code] = equipment_counts.pop(old_code)
+                                
+                                # self.ventilation_structures 업데이트
+                                if vs_areas and current_index < len(vs_areas):
+                                    old_area_info = vs_areas[current_index]
+                                    old_code = old_area_info.get("code", "") if isinstance(old_area_info, dict) else str(old_area_info)
+                                    
+                                    vs_areas[current_index] = {"code": new_code, "name": new_name}
+                                    print(f"DEBUG: ventilation_structures 업데이트 완료 - {old_code} -> {new_code}")
+                    
+                    # 이벤트 핸들러들도 클로저 안에 포함
+                    def delayed_save(*args):
+                        print(f"DEBUG: trace 이벤트 트리거됨 - 구분자: {sep_code_captured}, 코드: '{area_code_var_captured.get()}', 이름: '{area_name_var_captured.get()}'")
+                        self.dialog.after_idle(on_area_edit)
+                    
+                    def on_focus_out(event, entry_type):
+                        print(f"DEBUG: {entry_type} FocusOut 이벤트 - 구분자: {sep_code_captured}, 코드: '{area_code_var_captured.get()}', 이름: '{area_name_var_captured.get()}'")
+                        on_area_edit()
+                    
+                    def on_return(event, entry_type):
+                        print(f"DEBUG: {entry_type} Return 이벤트 - 구분자: {sep_code_captured}, 코드: '{area_code_var_captured.get()}', 이름: '{area_name_var_captured.get()}'")
+                        on_area_edit()
+                    
+                    return on_area_edit, delayed_save, on_focus_out, on_return
+                
+                # 실제 핸들러 생성 (모든 함수를 반환받음)
+                on_area_edit, delayed_save, on_focus_out, on_return = create_area_edit_handler(sep_code, area_code_var, area_name_var, area_code_entry, area_name_entry)
+                
+                area_code_var.trace('w', delayed_save)
+                area_name_var.trace('w', delayed_save)
+                
+                # 포커스 이벤트도 유지 - 클로저에서 반환된 함수들을 사용
+                def code_focus_out_handler(event):
+                    on_focus_out(event, '코드')
+                    
+                def name_focus_out_handler(event):
+                    on_focus_out(event, '이름')
+                    
+                def code_return_handler(event):
+                    on_return(event, '코드')
+                    
+                def name_return_handler(event):
+                    on_return(event, '이름')
+                
+                area_code_entry.bind('<FocusOut>', code_focus_out_handler)
+                area_name_entry.bind('<FocusOut>', name_focus_out_handler)
+                area_code_entry.bind('<Return>', code_return_handler)
+                area_name_entry.bind('<Return>', name_return_handler)
+                
+                print(f"DEBUG: 이벤트 바인딩 완료 - 코드: '{area_code}', 이름: '{area_name}'")
+                
+                # 설비별 개수 설정
+                for equipment in available_equipment:
+                    eq_frame = ttk.Frame(area_frame)
+                    eq_frame.pack(side=tk.LEFT, padx=5)
+                    
+                    ttk.Label(eq_frame, text=f"{equipment}:", font=("Arial", 8)).pack(side=tk.LEFT)
+                    
+                    saved_count = equipment_counts.get(area_code, {}).get(equipment, 0)
+                    count_var = tk.IntVar(value=saved_count)
+                    
+                    spinbox = tk.Spinbox(eq_frame, from_=0, to=20, textvariable=count_var, width=3,
+                                       command=lambda s=sep_code, a=area_code, e=equipment, v=count_var: 
+                                       self._on_equipment_count_changed(station_key, facility_type, s, a, e, v))
+                    spinbox.pack(side=tk.LEFT)
+                    
+                    # 변경 감지 추가 (성능상 비활성화 - 나중에 저장시 처리)
+                    # count_var.trace('w', lambda *args, s=sep_code, a=area_code, e=equipment, v=count_var: 
+                    #                self._on_equipment_count_changed(station_key, facility_type, s, a, e, v))
+                
+                # 영역 제거 버튼
+                if len(areas) > 1:  # 최소 1개 영역은 유지
+                    ttk.Button(area_frame, text="❌", width=3,
+                             command=lambda s=sep_code, a=area_code: self._remove_area(station_key, facility_type, s, a)).pack(side=tk.RIGHT)
+    
+    def _add_area(self, station_key, facility_type, separator):
+        """영역 추가 (입력 다이얼로그 포함)"""
+        print(f"DEBUG: 영역 추가 시작 - {separator}")
+        
+        # ★ 중요: 데이터 구조 초기화 및 현재 UI의 모든 영역 값을 먼저 동기화
+        
+        # 1. 현재 UI에 표시된 구분자들로 데이터 구조 재구성
+        if station_key not in self.ventilation_structures:
+            self.ventilation_structures[station_key] = {}
+        if facility_type not in self.ventilation_structures[station_key]:
+            self.ventilation_structures[station_key][facility_type] = {"separators": [], "areas": {}, "equipment_counts": {}}
+        
+        # 2. 현재 UI에서 구분자들 찾기
+        current_separators = []
+        areas_frame = self.ventilation_entries[station_key][facility_type]["widgets"].get("areas_frame")
+        if areas_frame:
+            for widget in areas_frame.winfo_children():
+                if isinstance(widget, ttk.LabelFrame):
+                    sep_text = widget.cget("text")
+                    if "(" in sep_text and ")" in sep_text:
+                        sep_code = sep_text.split("(")[-1].replace(")", "").strip()
+                        sep_name = sep_text.split("(")[0].replace("구분자:", "").strip()
+                        current_separators.append({"code": sep_code, "name": sep_name})
+                        
+                        # areas 딕셔너리에 구분자 추가 (기본 영역 포함)
+                        if sep_code not in self.ventilation_structures[station_key][facility_type]["areas"]:
+                            self.ventilation_structures[station_key][facility_type]["areas"][sep_code] = [{"code": "AREA1", "name": "영역1"}]
+        
+        # 3. separators 목록도 업데이트
+        self.ventilation_structures[station_key][facility_type]["separators"] = current_separators
+        
+        print(f"DEBUG: 데이터 구조 재구성 완료 - 구분자들: {[s['code'] for s in current_separators]}")
+        
+        # 4. UI 값 동기화
+        self._sync_all_area_values_from_ui(station_key, facility_type)
+        
+        # 현재 상태 출력
+        print(f"DEBUG: 동기화 후 현재 영역 목록:")
+        if (station_key in self.ventilation_structures and 
+            facility_type in self.ventilation_structures[station_key] and
+            "areas" in self.ventilation_structures[station_key][facility_type] and
+            separator in self.ventilation_structures[station_key][facility_type]["areas"]):
+            for area in self.ventilation_structures[station_key][facility_type]["areas"][separator]:
+                print(f"  - {area}")
+        
+        # 입력 다이얼로그
+        dialog = tk.Toplevel(self.dialog)
+        dialog.title("영역 추가")
+        dialog.geometry("300x150")
+        dialog.transient(self.dialog)
+        dialog.grab_set()
+        
+        # 중앙에 배치
+        dialog.update_idletasks()
+        x = dialog.winfo_reqwidth() // 2
+        y = dialog.winfo_reqheight() // 2
+        dialog.geometry(f"300x150+{x}+{y}")
+        
+        frame = ttk.Frame(dialog, padding="10")
+        frame.pack(fill=tk.BOTH, expand=True)
+        
+        ttk.Label(frame, text="영역 코드 (영문):").pack(anchor=tk.W)
+        code_var = tk.StringVar()
+        code_entry = ttk.Entry(frame, textvariable=code_var, width=20)
+        code_entry.pack(fill=tk.X, pady=2)
+        code_entry.focus()
+        
+        ttk.Label(frame, text="영역 이름:").pack(anchor=tk.W, pady=(10, 0))
+        name_var = tk.StringVar()
+        name_entry = ttk.Entry(frame, textvariable=name_var, width=20)
+        name_entry.pack(fill=tk.X, pady=2)
+        
+        def save_area():
+            code = code_var.get().strip().upper()
+            name = name_var.get().strip()
+            
+            if not code or not name:
+                messagebox.showerror("오류", "코드와 이름을 모두 입력해주세요.")
+                return
+            
+            if not code.replace('_', '').isalnum():
+                messagebox.showerror("오류", "코드는 영문, 숫자, 언더스코어만 가능합니다.")
+                return
+            
+            # 데이터 구조 초기화 (기존 데이터 보존)
+            if station_key not in self.ventilation_structures:
+                self.ventilation_structures[station_key] = {}
+            if facility_type not in self.ventilation_structures[station_key]:
+                self.ventilation_structures[station_key][facility_type] = {"separators": [], "areas": {}, "equipment_counts": {}}
+            
+            # areas 딕셔너리 초기화 (기존 데이터 보존)
+            if "areas" not in self.ventilation_structures[station_key][facility_type]:
+                self.ventilation_structures[station_key][facility_type]["areas"] = {}
+            
+            if separator not in self.ventilation_structures[station_key][facility_type]["areas"]:
+                self.ventilation_structures[station_key][facility_type]["areas"][separator] = []
+            
+            # 영역 정보 저장
+            area_info = {"code": code, "name": name}
+            self.ventilation_structures[station_key][facility_type]["areas"][separator].append(area_info)
+            
+            print(f"DEBUG: 영역 추가 완료 - {separator}:")
+            print(f"  추가된 영역: {area_info}")
+            print(f"  전체 영역 목록: {self.ventilation_structures[station_key][facility_type]['areas'][separator]}")
+            
+            # UI 업데이트
+            self._update_areas_frame(station_key, facility_type, 
+                                    self.ventilation_structures[station_key][facility_type])
+            
+            dialog.destroy()
+        
+        btn_frame = ttk.Frame(frame)
+        btn_frame.pack(fill=tk.X, pady=(10, 0))
+        
+        ttk.Button(btn_frame, text="확인", command=save_area).pack(side=tk.RIGHT, padx=(10, 0))
+        ttk.Button(btn_frame, text="취소", command=dialog.destroy).pack(side=tk.RIGHT)
+    
+
+    def _remove_area(self, station_key, facility_type, separator, area_code):
+        """영역 제거"""
+        if (station_key in self.ventilation_structures and 
+            facility_type in self.ventilation_structures[station_key] and
+            separator in self.ventilation_structures[station_key][facility_type]["areas"]):
+            
+            areas = self.ventilation_structures[station_key][facility_type]["areas"][separator]
+            
+            # 영역 제거 (코드로 찾기)
+            areas[:] = [area for area in areas if 
+                       (isinstance(area, dict) and area.get("code") != area_code) or 
+                       (isinstance(area, str) and area != area_code)]
+            
+            # 최소 1개 영역은 유지
+            if len(areas) == 0:
+                areas.append({"code": "AREA1", "name": "영역1"})
+            
+            # 관련 설비 개수 데이터도 제거
+            if separator in self.ventilation_structures[station_key][facility_type]["equipment_counts"]:
+                if area_code in self.ventilation_structures[station_key][facility_type]["equipment_counts"][separator]:
+                    del self.ventilation_structures[station_key][facility_type]["equipment_counts"][separator][area_code]
+            
+            # 프레임 업데이트
+            self._update_areas_frame(station_key, facility_type, 
+                                    self.ventilation_structures[station_key][facility_type])
+    
+    def _sync_all_area_values_from_ui(self, station_key, facility_type):
+        """현재 UI에 있는 모든 영역의 편집된 값을 ventilation_structures에 동기화"""
+        print(f"DEBUG: 영역 값 동기화 시작 - {station_key}, {facility_type}")
+        
+        # 데이터 구조 초기화 확인
+        if (station_key not in self.ventilation_structures or
+            facility_type not in self.ventilation_structures[station_key] or
+            "areas" not in self.ventilation_structures[station_key][facility_type]):
+            print("DEBUG: ventilation_structures 데이터 구조가 초기화되지 않음")
+            return
+        
+        # 현재 ventilation_structures 상태 출력
+        areas_data = self.ventilation_structures[station_key][facility_type]["areas"]
+        print(f"DEBUG: 현재 ventilation_structures의 구분자들: {list(areas_data.keys())}")
+        for sep, areas in areas_data.items():
+            print(f"DEBUG:   {sep}: {areas}")
+        
+        # 모든 Entry 위젯을 재귀적으로 찾는 함수
+        def find_all_entries(widget, path=""):
+            entries = []
+            for child in widget.winfo_children():
+                child_path = f"{path}/{child.winfo_class()}"
+                if isinstance(child, ttk.Entry):
+                    entries.append((child, child_path))
+                else:
+                    entries.extend(find_all_entries(child, child_path))
+            return entries
+        
+        # areas_frame에서 모든 Entry 위젯 찾기
+        areas_frame = self.ventilation_entries[station_key][facility_type]["widgets"].get("areas_frame")
+        if not areas_frame:
+            print("DEBUG: areas_frame을 찾을 수 없음")
+            return
+        
+        all_entries = find_all_entries(areas_frame)
+        print(f"DEBUG: 총 {len(all_entries)} 개의 Entry 위젯 발견")
+        
+        # Entry 위젯들을 구분자별로 그룹화
+        separator_entries = {}
+        
+        for entry, path in all_entries:
+            # Entry의 값 읽기
+            entry_value = entry.get().strip()
+            
+            # 부모 위젯들을 순회하면서 구분자 찾기
+            parent = entry.master
+            separator_code = None
+            
+            while parent and parent != areas_frame:
+                if isinstance(parent, ttk.LabelFrame):
+                    text = parent.cget("text")
+                    if "(" in text and ")" in text:
+                        separator_code = text.split("(")[-1].replace(")", "").strip()
+                        break
+                parent = parent.master
+            
+            if separator_code:
+                if separator_code not in separator_entries:
+                    separator_entries[separator_code] = []
+                separator_entries[separator_code].append((entry, entry_value))
+                print(f"DEBUG: Entry 발견 - 구분자: {separator_code}, 값: '{entry_value}'")
+        
+        # 구분자별로 Entry 쌍을 만들어서 영역 데이터 업데이트
+        for separator, entries in separator_entries.items():
+            if separator not in self.ventilation_structures[station_key][facility_type]["areas"]:
+                print(f"DEBUG: 구분자 {separator}가 데이터 구조에 없음")
+                continue
+            
+            # Entry들을 코드/이름 쌍으로 그룹화 (연속된 두 개씩)
+            areas_data = self.ventilation_structures[station_key][facility_type]["areas"][separator]
+            
+            for i in range(0, len(entries), 2):
+                if i + 1 < len(entries):
+                    code_entry, code_value = entries[i]
+                    name_entry, name_value = entries[i + 1]
+                    
+                    area_index = i // 2
+                    if area_index < len(areas_data) and code_value and name_value:
+                        old_area = areas_data[area_index]
+                        areas_data[area_index] = {
+                            "code": code_value.upper(),
+                            "name": name_value
+                        }
+                        print(f"DEBUG: 영역 동기화 - {separator}[{area_index}]: {old_area} -> {code_value.upper()} ({name_value})")
+        
+        print(f"DEBUG: 영역 값 동기화 완료")
+    
+    def _on_equipment_count_changed(self, station_key, facility_type, separator, area, equipment, var):
+        """설비 개수 변경 시 호출"""
+        if station_key not in self.ventilation_structures:
+            self.ventilation_structures[station_key] = {}
+        if facility_type not in self.ventilation_structures[station_key]:
+            self.ventilation_structures[station_key][facility_type] = {"separators": [], "areas": {}, "equipment_counts": {}}
+        if separator not in self.ventilation_structures[station_key][facility_type]["equipment_counts"]:
+            self.ventilation_structures[station_key][facility_type]["equipment_counts"][separator] = {}
+        if area not in self.ventilation_structures[station_key][facility_type]["equipment_counts"][separator]:
+            self.ventilation_structures[station_key][facility_type]["equipment_counts"][separator][area] = {}
+        
+        self.ventilation_structures[station_key][facility_type]["equipment_counts"][separator][area][equipment] = var.get()
     
     def _create_sub_facility_tab(self, notebook):
         """부속시설물 설정 탭 생성"""
@@ -692,12 +1567,16 @@ class FacilityConfigDialog:
             # 개수 설정 저장
             self._save_facility_counts()
             
+            # 환기시설 구조 저장
+            self._save_ventilation_structures()
+            
             self.result = {
                 'abbreviations': self.facility_abbreviations,
                 'counts': self.facility_counts,
                 'sub_counts': self.sub_facility_counts,
                 'air_cleaner_counts': air_cleaner_sub_counts,  # 24번 시설물 상선/하선 정보
-                'individual_sub_counts': self.individual_sub_counts  # 개별 부속시설물 정보 추가
+                'individual_sub_counts': self.individual_sub_counts,  # 개별 부속시설물 정보
+                'ventilation_structures': self.ventilation_structures  # 환기시설 구조 정보 추가
             }
             
             self.dialog.destroy()
