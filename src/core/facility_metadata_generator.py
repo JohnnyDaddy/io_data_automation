@@ -211,12 +211,12 @@ class FacilityMetadataGenerator:
             facility_id = f"PSD_UP_{major_seq}_{minor_seq}"
         elif facility_type == "35":  # PSD_DOWN_{대순번}_{소순번}
             facility_id = f"PSD_DOWN_{major_seq}_{minor_seq}"
-        elif facility_type == "38":  # VENT_{A~E}_{영역}_AIR
+        elif facility_type == "38":  # VENT_{구분자}_{영역코드}_AIR
             facility_id = f"VENT_{area_code}_{air_type}_AIR"
-        elif facility_type == "39":  # VENT_{A~E}_{영역}_EXH
+        elif facility_type == "39":  # VENT_{구분자}_{영역코드}_EXH
             facility_id = f"VENT_{area_code}_{air_type}_EXH"
-        elif facility_type == "40":  # VENT_ML_{UP/DN}_AIR1_BRZ1
-            facility_id = f"VENT_ML_{up_down}_AIR1_BRZ1"
+        elif facility_type == "40":  # VENT_ML_{구분자}_{영역코드}_BRZ1
+            facility_id = f"VENT_ML_{up_down}_{air_type}_BRZ1"
         elif facility_type == "49":  # SHUTTER_CONTROLLER / SHUTTER_CONTROLLER{시설물순번}
             if target_count == 1 or sequence == 1:
                 facility_id = "SHUTTER_CONTROLLER"
@@ -428,7 +428,8 @@ class FacilityMetadataGenerator:
         sub_facility_counts: Dict[str, int] = None,  # 문자열 키로 변경
         facility_counts: Dict[str, int] = None,  # 문자열 키로 변경
         air_cleaner_counts: Dict[str, Dict[str, int]] = None,  # 24번 시설물 상선/하선 정보
-        individual_sub_counts: Dict[str, List[int]] = None  # 개별 시설물별 부속시설물 정보
+        individual_sub_counts: Dict[str, List[int]] = None,  # 개별 시설물별 부속시설물 정보
+        ventilation_structures: Dict = None  # 환기시설 구조 정보
     ) -> List[FacilityInstance]:
         """
         특정 역사의 시설물 인스턴스들을 생성합니다.
@@ -441,6 +442,7 @@ class FacilityMetadataGenerator:
             facility_counts: 사용자가 설정한 시설물 개수 정보
             air_cleaner_counts: 24번 시설물 상선/하선별 개수 정보
             individual_sub_counts: 개별 시설물별 부속시설물 개수 정보
+            ventilation_structures: 환기시설 구조 정보 (GUI에서 설정한 구조)
             
         Returns:
             생성된 시설물 인스턴스 목록
@@ -456,6 +458,11 @@ class FacilityMetadataGenerator:
             # 24번(공기청정기) 특별 처리: 상선/하선 구분
             if facility_type == "24":
                 self._generate_air_cleaner_instances(station, facility_counts, air_cleaner_counts, instances)
+                continue
+            
+            # 환기시설 특별 처리: 38(급기), 39(배기), 40(본선환기)
+            if facility_type in ["38", "39", "40"]:
+                self._generate_ventilation_instances(station, facility_type, ventilation_structures, instances)
                 continue
             
             # 고정 수량 시설물 특별 처리
@@ -606,6 +613,119 @@ class FacilityMetadataGenerator:
                     sort_order=0
                 )
                 instances.append(instance)
+    
+    def _generate_ventilation_instances(self, station, facility_type, ventilation_structures, instances):
+        """환기시설 인스턴스 생성 (38: 급기, 39: 배기, 40: 본선환기)"""
+        if not ventilation_structures:
+            return
+        
+        # 역사 키 생성 (예: "1_NP")
+        station_key = f"{station.line_number}_{station.station_abbr}"
+        
+        if station_key not in ventilation_structures:
+            return
+        
+        station_vent_data = ventilation_structures[station_key]
+        
+        # 기본 시설물명 가져오기
+        if facility_type in self.facility_types:
+            base_fclts_nm = self.facility_types[facility_type].name
+        else:
+            facility_names = {"38": "급기", "39": "배기", "40": "본선환기"}
+            base_fclts_nm = facility_names.get(facility_type, f"시설물_{facility_type}")
+        
+        # 38, 39번은 통합으로 처리 (38_39 키 사용)
+        if facility_type in ["38", "39"]:
+            facility_key = "38_39"
+            air_type = "AIR" if facility_type == "38" else "EXH"
+        else:  # 40번 본선환기
+            facility_key = "40"
+            air_type = "AIR"  # 본선환기는 기본적으로 AIR 타입
+        
+        if facility_key not in station_vent_data:
+            return
+        
+        facility_data = station_vent_data[facility_key]
+        areas = facility_data.get("areas", {})
+        equipment_counts = facility_data.get("equipment_counts", {})
+        
+        # 각 구분자(환기실)별로 처리
+        for separator_code, area_list in areas.items():
+            # 각 영역별로 처리
+            for area_info in area_list:
+                area_code = area_info.get("code", "")
+                area_name = area_info.get("name", "")
+                
+                if not area_code or not area_name:
+                    continue
+                
+                # 해당 영역의 설비 개수 정보 가져오기
+                area_equipment = equipment_counts.get(separator_code, {}).get(area_code, {})
+                
+                # 시설물 유형에 맞는 설비 유형들 확인
+                facility_equipment_map = {
+                    "38": ["공조기", "급기"],     # 38번은 공조기와 급기 모두 처리
+                    "39": ["배기"],               # 39번은 배기만 처리  
+                    "40": ["송풍기"]              # 40번은 송풍기 처리
+                }
+                
+                equipment_types = facility_equipment_map.get(facility_type, [])
+                
+                # 각 설비 유형별로 처리
+                for equipment_type in equipment_types:
+                    equipment_count = area_equipment.get(equipment_type, 0)
+                    
+                    # 설비가 없으면 건너뛰기
+                    if equipment_count <= 0:
+                        continue
+                    
+                    # 각 설비마다 인스턴스 생성
+                    for sequence in range(1, equipment_count + 1):
+                        # 시설물명 생성 규칙 적용
+                        if facility_type in ["38", "39"]:
+                            # 38/39번: "{영역이름} {설비유형}" 형식 (순번 없음)
+                            fclts_nm = f"{area_name} {equipment_type}"
+                        else:  # 40번
+                            # 40번: "{설비유형} {sequence}호" 형식  
+                            fclts_nm = f"{equipment_type} {sequence}호"
+                        
+                        # ID 생성 매개변수 설정
+                        if facility_type in ["38", "39"]:
+                            # 38/39번: area_code(영역코드)를 air_type으로 사용
+                            air_type = area_code
+                            up_down = ""
+                        else:  # 40번
+                            # 40번: separator_code를 up_down으로, area_code를 air_type으로 사용
+                            air_type = area_code
+                            up_down = separator_code
+                        
+                        # ID 생성 (기존 로직 사용)
+                        fclts_id = self.generate_facility_id(
+                            station=station,
+                            facility_type=facility_type,
+                            facility_name=fclts_nm,
+                            sequence=sequence,
+                            target_count=equipment_count,
+                            area_code=separator_code,  # 환기실 구분 (A~E)
+                            air_type=air_type,         # 영역 코드
+                            up_down=up_down            # 40번용 구분자 코드
+                        )
+                        
+                        instance = FacilityInstance(
+                            facility_classification_id=station.facility_uuid or "",
+                            facility_id=fclts_id,
+                            facility_name=fclts_nm,
+                            facility_type=facility_type,
+                            installation_date=self.current_date,
+                            installation_place=f"{station.station_name}역 {separator_code}_{area_name}",
+                            installation_address=f"{station.station_name}역",
+                            line_info=f"{station.line_number}호선",
+                            station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                            sub_facilities="",
+                            sub_facility_count=0,
+                            sort_order=0
+                        )
+                        instances.append(instance)
     
     def export_to_excel(
         self, 

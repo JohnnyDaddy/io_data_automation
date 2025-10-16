@@ -633,6 +633,9 @@ class MainApplication:
                                     if station_key in station_data:
                                         individual_sub_counts[facility_code] = station_data[station_key]
                             
+                            # 환기시설 구조 데이터 가져오기
+                            ventilation_structures = self.facility_config.get('ventilation_structures', {})
+                            
                             # 시설물 인스턴스 생성 (IO 템플릿 없이)
                             instances = self.facility_generator.generate_facility_instances(
                                 station,
@@ -641,7 +644,8 @@ class MainApplication:
                                 self.facility_config['sub_counts'],  # 부속시설물 개수 정보
                                 station_facility_counts,  # 시설물 개수 정보
                                 air_cleaner_counts,  # 24번 시설물 상선/하선 정보
-                                individual_sub_counts  # 개별 부속시설물 정보
+                                individual_sub_counts,  # 개별 부속시설물 정보
+                                ventilation_structures  # 환기시설 구조 정보
                             )
                             all_facility_instances.extend(instances)
                             self.log_message(f"  ✅ {station.station_name}: {len(instances)}개 시설물 인스턴스 생성")
