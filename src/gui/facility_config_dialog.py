@@ -104,7 +104,6 @@ class FacilityConfigDialog:
             "49": "SHUTTER_CONTROLLER",      # 셔터 컨트롤러 (동적 생성: + 순번)
             "50": "MODEM",                   # 모뎀 (동적 생성: EQUIP_/LIGHT_ + 순번)
             "51": "FLOOD_BARRIER_",          # 차수판 (동적 생성: + 순번)
-            "52": "TANK_SEWAGE_VENT",        # 오수탱크실환기
             "53": "EL_TANK_DRAIN"                 # EL집수정 (동적 생성: + 순번)
         }
         
@@ -407,8 +406,8 @@ class FacilityConfigDialog:
                 # 일반 시설물 처리
                 for col_idx, (station_key, station_info) in enumerate(self.selected_stations.items(), 1):
                     # 저장된 값이 있으면 사용, 없으면 기본값 설정
-                    # 44,45,46,47,51,52,53 유형은 기본값 0개, 나머지는 1개
-                    default_value = 0 if code in ["44", "45", "46", "47", "51", "52", "53"] else 1
+                    # 44,45,46,47,51,53 유형은 기본값 0개, 나머지는 1개
+                    default_value = 0 if code in ["44", "45", "46", "47", "51", "53"] else 1
                     saved_value = default_value
                     if code in self.facility_counts and station_key in self.facility_counts[code]:
                         saved_value = self.facility_counts[code][station_key]
