@@ -61,10 +61,6 @@ class GenerationConfig:
     """메타데이터 생성 설정"""
     station_codes: List[str]           # 대상 역사 코드들
     facility_types: List[str]          # 대상 시설물 유형들 (두 자리 문자열))
-    address_range_start: int = 6000    # PLC 주소 시작 범위
-    address_range_end: int = 7000      # PLC 주소 끝 범위
-    auto_increment_addresses: bool = True  # 주소 자동 증가
-    include_control_ios: bool = True   # 제어용 IO 포함 여부
     output_format: str = "excel"       # 출력 형식 (excel, csv, json)
     
 @dataclass

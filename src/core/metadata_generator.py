@@ -199,7 +199,7 @@ class MetadataGenerator:
                     new_io.station_code = station_code
                     
                     # PLC 주소 자동 생성
-                    if config.auto_increment_addresses:
+                    if getattr(config, 'auto_increment_addresses', True):
                         new_io.plc_address = self.generate_plc_address(
                             new_io.io_type, 
                             new_io.io_attr
@@ -263,7 +263,7 @@ class MetadataGenerator:
                     new_io.station_code = station_code
                     
                     # PLC 주소 자동 생성
-                    if config.auto_increment_addresses:
+                    if getattr(config, 'auto_increment_addresses', True):
                         new_io.plc_address = self.generate_plc_address(
                             new_io.io_type, 
                             new_io.io_attr
@@ -293,8 +293,8 @@ class MetadataGenerator:
         errors = []
         warnings = []
         
-        # 주소 시작점 설정
-        self.current_address = config.address_range_start
+        # 주소 시작점 설정 (기본값 사용)
+        self.current_address = getattr(config, 'address_range_start', 6000)
         
         for station_code in config.station_codes:
             try:

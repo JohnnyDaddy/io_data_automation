@@ -567,11 +567,7 @@ class MainApplication:
                 # 생성 설정 (시설물 일괄등록용으로 간소화)
                 config = GenerationConfig(
                     station_codes=selected_stations,
-                    facility_types=selected_facilities,
-                    address_range_start=6000,
-                    address_range_end=7000,
-                    auto_increment_addresses=True,
-                    include_control_ios=True
+                    facility_types=selected_facilities
                 )
                 
                 # 시설물 일괄등록용 데이터 생성 (IO 메타데이터가 아닌 시설물 인스턴스)
