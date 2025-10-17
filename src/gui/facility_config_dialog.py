@@ -295,11 +295,11 @@ class FacilityConfigDialog:
         count_frame = ttk.Frame(notebook)
         notebook.add(count_frame, text="역사별 개수")
         
-        # 디버깅: 전달받은 데이터 확인
-        print(f"DEBUG: selected_stations 개수: {len(self.selected_stations)}")
-        print(f"DEBUG: selected_stations 내용: {self.selected_stations}")
-        print(f"DEBUG: facility_types 개수: {len(self.facility_types)}")
-        print(f"DEBUG: facility_types 타입: {type(list(self.facility_types.keys())[0] if self.facility_types else 'Empty')}")
+        # 디버깅: 전달받은 데이터 확인 (개발 완료 후 정리됨)
+        # print(f"DEBUG: selected_stations 개수: {len(self.selected_stations)}")
+        # print(f"DEBUG: selected_stations 내용: {self.selected_stations}")
+        # print(f"DEBUG: facility_types 개수: {len(self.facility_types)}")
+        # print(f"DEBUG: facility_types 타입: {type(list(self.facility_types.keys())[0] if self.facility_types else 'Empty')}")
         
         # 설명
         ttk.Label(
@@ -897,7 +897,7 @@ class FacilityConfigDialog:
                 area_name_entry = ttk.Entry(area_edit_frame, textvariable=area_name_var, width=10)
                 area_name_entry.pack(side=tk.LEFT, padx=2)
                 
-                print(f"DEBUG: Entry 위젯 값 설정 완료 - 코드: '{area_code_var.get()}', 이름: '{area_name_var.get()}'")
+                # print(f"DEBUG: Entry 위젯 값 설정 완료 - 코드: '{area_code_var.get()}', 이름: '{area_name_var.get()}'")
                 
                 # 영역 정보 변경 감지 (실시간 저장) - 클로저로 변수 캡처
                 # 각 영역마다 고유한 핸들러를 생성하기 위해 함수를 즉시 호출하여 클로저 생성
@@ -909,8 +909,8 @@ class FacilityConfigDialog:
                     local_area_code_entry = area_code_entry_captured
                     local_area_name_entry = area_name_entry_captured
                     
-                    # 클로저 생성 시점에서의 값 확인
-                    print(f"DEBUG: 클로저 캡처 - 구분자: {local_sep_code}, 코드: '{local_area_code_var.get()}', 이름: '{local_area_name_var.get()}'")
+                    # 클로저 생성 시점에서의 값 확인 (개발 완료 후 정리됨)
+                    # print(f"DEBUG: 클로저 캡처 - 구분자: {local_sep_code}, 코드: '{local_area_code_var.get()}', 이름: '{local_area_name_var.get()}'")
                     captured_code = local_area_code_var.get()
                     captured_name = local_area_name_var.get()
                     
@@ -1031,7 +1031,7 @@ class FacilityConfigDialog:
                             create_code_return_handler(), create_name_return_handler())
                 
                 # 실제 핸들러 생성 (모든 함수를 반환받음) - 디버그 정보 추가
-                print(f"DEBUG: 핸들러 생성 중 - 구분자: {sep_code}, 영역: {area_code} ({area_name})")
+                # print(f"DEBUG: 핸들러 생성 중 - 구분자: {sep_code}, 영역: {area_code} ({area_name})")
                 (on_area_edit, delayed_save, on_focus_out, on_return,
                  code_focus_out_handler, name_focus_out_handler,
                  code_return_handler, name_return_handler) = create_area_edit_handler(sep_code, area_code_var, area_name_var, area_code_entry, area_name_entry)
@@ -1045,7 +1045,7 @@ class FacilityConfigDialog:
                 area_code_entry.bind('<Return>', code_return_handler)
                 area_name_entry.bind('<Return>', name_return_handler)
                 
-                print(f"DEBUG: 이벤트 바인딩 완료 - 코드: '{area_code}', 이름: '{area_name}'")
+                # print(f"DEBUG: 이벤트 바인딩 완료 - 코드: '{area_code}', 이름: '{area_name}'")
                 
                 # 설비별 개수 설정
                 for equipment in available_equipment:
