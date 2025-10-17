@@ -548,12 +548,8 @@ class MainApplication:
             
         selected_facilities = list(self.selected_facilities)
         
-        # 고정 수량 시설물들을 자동으로 추가 (시설물 설정에서 제외되어 있지만 생성 시에는 필요)
-        fixed_quantity_facilities = ["32", "33", "34", "35", "36", "37", "41"]
-        for facility_code in fixed_quantity_facilities:
-            if facility_code not in selected_facilities:
-                selected_facilities.append(facility_code)
-                self.log_message(f"🔧 고정 수량 시설물 자동 추가: {facility_code}")
+        # 고정 수량 시설물들도 체크된 경우에만 포함 (자동 추가 제거)
+        self.log_message(f"� 사용자가 선택한 시설물만 생성: {selected_facilities}")
         
         def generate():
             try:
