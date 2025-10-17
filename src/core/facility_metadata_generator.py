@@ -683,33 +683,31 @@ class FacilityMetadataGenerator:
                     for sequence in range(1, equipment_count + 1):
                         # 시설물명 생성 규칙 적용
                         if facility_type in ["38", "39"]:
-                            # 38/39번: "{영역이름} {설비유형}" 형식 (순번 없음)
-                            fclts_nm = f"{area_name} {equipment_type}"
+                            # 38/39번: "{영역이름} {설비유형}{시퀀스}" (2개 이상일 때만 시퀀스)
+                            if equipment_count == 1:
+                                fclts_nm = f"{area_name} {equipment_type}"
+                            else:
+                                fclts_nm = f"{area_name} {equipment_type}{sequence}"
                         else:  # 40번
-                            # 40번: "{설비유형} {sequence}호" 형식  
+                            # 40번: "{설비유형} {sequence}호" 형식 (이미 완벽)
                             fclts_nm = f"{equipment_type} {sequence}호"
                         
-                        # ID 생성 매개변수 설정
-                        if facility_type in ["38", "39"]:
-                            # 38/39번: area_code(영역코드)를 air_type으로 사용
-                            air_type = area_code
-                            up_down = ""
-                        else:  # 40번
-                            # 40번: separator_code를 up_down으로, area_code를 air_type으로 사용
-                            air_type = area_code
-                            up_down = separator_code
+                        # ID 생성을 위한 설비 코드 매핑
+                        equipment_code_map = {
+                            "공조기": "AHU",
+                            "급기": "SA", 
+                            "배기": "EXH",
+                            "송풍기": "BRZ"
+                        }
+                        equipment_code = equipment_code_map.get(equipment_type, equipment_type)
                         
-                        # ID 생성 (기존 로직 사용)
-                        fclts_id = self.generate_facility_id(
-                            station=station,
-                            facility_type=facility_type,
-                            facility_name=fclts_nm,
-                            sequence=sequence,
-                            target_count=equipment_count,
-                            area_code=separator_code,  # 환기실 구분 (A~E)
-                            air_type=air_type,         # 영역 코드
-                            up_down=up_down            # 40번용 구분자 코드
-                        )
+                        # ID 생성 (직접 구성)
+                        if facility_type in ["38", "39"]:
+                            # 38/39번: 1_NP_VENT_{구분자}_{영역코드}_{설비코드}{시퀀스}
+                            fclts_id = f"{station.line_number}_{station.station_abbr}_VENT_{separator_code}_{area_code}_{equipment_code}{sequence}"
+                        else:  # 40번
+                            # 40번: 1_NP_VENT_ML_{구분자}_{영역코드}_{설비코드}{시퀀스}  
+                            fclts_id = f"{station.line_number}_{station.station_abbr}_VENT_ML_{separator_code}_{area_code}_{equipment_code}{sequence}"
                         
                         instance = FacilityInstance(
                             facility_classification_id=station.facility_uuid or "",
