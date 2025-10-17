@@ -479,11 +479,53 @@ class MainApplication:
         # 백그라운드 스레드에서 실행
         threading.Thread(target=analyze, daemon=True).start()
         
+    def get_station_facility_config_status(self, station_code):
+        """특정 역사의 시설물 설정 상태 확인 (역사코드 기준)"""
+        try:
+            config_dir = Path("config")
+            
+            # 시설물 개수 파일 확인
+            counts_file = config_dir / "facility_counts.json"
+            if not counts_file.exists():
+                return False, 0
+                
+            with open(counts_file, 'r', encoding='utf-8') as f:
+                counts_data = json.load(f)
+            
+            # 역사코드를 문자열로 변환 (JSON 키는 문자열)
+            station_code_str = str(station_code)
+            
+            # 모든 시설물 유형에서 해당 역사의 설정 개수 합산
+            total_facilities = 0
+            for facility_type, station_counts in counts_data.items():
+                if station_code_str in station_counts:
+                    total_facilities += station_counts[station_code_str]
+            
+            has_config = total_facilities > 0
+            
+            return has_config, total_facilities
+            
+        except Exception as e:
+            self.logger.error(f"역사 {station_code} 설정 상태 확인 중 오류: {e}")
+            return False, 0
+    
     def update_stations_listbox(self):
-        """역사 목록 업데이트"""
+        """역사 목록 업데이트 (설정 상태 포함)"""
         self.stations_listbox.delete(0, tk.END)
+        
         for station_code, station in self.metadata_generator.stations.items():
-            display_text = f"{station.station_name}({station.line_number}호선) [{station_code}]"
+            # 기본 역사 정보
+            base_text = f"{station.station_name}({station.line_number}호선) [{station_code}]"
+            
+            # 시설물 설정 상태 확인
+            has_config, facility_count = self.get_station_facility_config_status(station_code)
+            
+            if has_config:
+                status_text = f" ✅ ({facility_count}개 시설물)"
+            else:
+                status_text = f" ❌ (설정 필요)"
+                
+            display_text = base_text + status_text
             self.stations_listbox.insert(tk.END, display_text)
             
     def update_facilities_listbox(self):
@@ -512,8 +554,15 @@ class MainApplication:
             # 저장된 선택이 없으면 현재 리스트박스 선택 확인
             for i in self.stations_listbox.curselection():
                 station_text = self.stations_listbox.get(i)
-                station_code = station_text.split("(")[1].split(")")[0]
-                self.selected_stations.add(station_code)
+                # 역사코드 추출: "[134]" 형식에서 134 추출
+                import re
+                match = re.search(r'\[(\d+)\]', station_text)
+                if match:
+                    station_code = match.group(1)
+                    self.selected_stations.add(station_code)
+                    self.log_message(f"🔍 역사 선택: {station_text} -> 코드: {station_code}")
+                else:
+                    self.log_message(f"⚠️ 역사코드 추출 실패: {station_text}")
                 
         if not self.selected_stations:
             messagebox.showerror("오류", "생성할 역사를 선택해주세요.")
@@ -603,7 +652,7 @@ class MainApplication:
                 for station_code in selected_stations:
                     if station_code in self.metadata_generator.stations:
                         station = self.metadata_generator.stations[station_code]
-                        station_key = f"{station.line_number}_{station.station_abbr}"  # 호선_약칭
+                        station_key = station_code  # 역사코드 직접 사용
                         
                         self.log_message(f"🔍 역사 처리: {station.station_name}({station_key})")
                         
@@ -628,12 +677,10 @@ class MainApplication:
                             # 24번 시설물 상선/하선 정보 가져오기
                             air_cleaner_counts = {}
                             if 'air_cleaner_counts' in self.facility_config and '24' in self.facility_config['air_cleaner_counts']:
-                                station_key = f"{station.line_number}_{station.station_abbr}"
                                 if station_key in self.facility_config['air_cleaner_counts']['24']:
                                     air_cleaner_counts = {'24': self.facility_config['air_cleaner_counts']['24'][station_key]}
                             
                             # 개별 부속시설물 정보 가져오기
-                            station_key = f"{station.line_number}_{station.station_abbr}"
                             individual_sub_counts = {}
                             if 'individual_sub_counts' in self.facility_config:
                                 for facility_code, station_data in self.facility_config['individual_sub_counts'].items():
@@ -749,14 +796,13 @@ class MainApplication:
             messagebox.showerror("오류", "역사를 선택해주세요.")
             return
         
-        # 선택된 역사의 정보 수집 (호선_약칭 키와 역사명 표시용)
-        target_stations = {}  # {station_key: station_info}
+        # 선택된 역사의 정보 수집 (역사코드 키 사용)
+        target_stations = {}  # {station_code: station_info}
         for station_code in target_station_codes:
             if station_code in self.metadata_generator.stations:
                 station_info = self.metadata_generator.stations[station_code]
-                # 키: 호선_약칭 (예: 1_SM, 2_SM)
-                station_key = f"{station_info.line_number}_{station_info.station_abbr}"
-                target_stations[station_key] = station_info
+                # 키: 역사코드 직접 사용 (예: 134, 133, 132)
+                target_stations[station_code] = station_info
         
         # 시설물 설정 대화상자 열기
         facility_dict = {code: fac.name for code, fac in self.metadata_generator.facility_types.items()}
@@ -790,6 +836,9 @@ class MainApplication:
             
             # UI 상태 업데이트
             self.update_config_status()
+            
+            # 역사 목록 새로고침 (설정 상태 업데이트)
+            self.update_stations_listbox()
             
             # 시설물 생성기에 설정 적용
             self.facility_generator.facility_abbreviations.update(result['abbreviations'])
@@ -920,6 +969,15 @@ class MainApplication:
             
             # UI 상태 업데이트
             self.update_config_status()
+            
+            # 시설물 생성기에 약칭 설정 적용
+            if 'abbreviations' in config_data:
+                self.facility_generator.facility_abbreviations.update(config_data['abbreviations'])
+                self.log_message(f"📝 시설물 약칭 {len(config_data['abbreviations'])}개 로드 완료")
+            
+            # 역사 목록 새로고침 (설정 상태 업데이트)
+            if hasattr(self, 'stations_listbox') and self.metadata_generator.stations:
+                self.update_stations_listbox()
             
         except Exception as e:
             self.log_message(f"⚠️ 시설물 설정 자동 로드 실패: {e}")

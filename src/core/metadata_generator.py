@@ -95,8 +95,8 @@ class MetadataGenerator:
                                 additional[col] = row[col]
                     station.additional_attributes = additional
                     
-                    # 유니크한 키 생성: 호선_약칭 (예: 1_SM, 2_SM)
-                    station_key = f"{station.line_number}_{station.station_abbr}"
+                    # 유니크한 키 생성: 역사코드 직접 사용 (예: 134, 133, 132)
+                    station_key = str(station.station_code)
                     self.stations[station_key] = station
                     
             logger.info(f"역사 정보 {len(self.stations)}개 로드 완료")
