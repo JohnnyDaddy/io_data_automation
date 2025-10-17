@@ -6,6 +6,7 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from tkinter.scrolledtext import ScrolledText
 import threading
+import json
 from pathlib import Path
 from typing import Optional
 import pandas as pd
@@ -36,6 +37,9 @@ class MainApplication:
         
         # 프로그램 시작 시 자동으로 Excel 파일 로드
         self.auto_load_excel()
+        
+        # 저장된 시설물 설정 자동 로드
+        self.auto_load_facility_config()
         
     def setup_variables(self):
         """GUI 변수들 초기화"""
@@ -375,7 +379,12 @@ class MainApplication:
         
         ttk.Button(button_frame, text="📊 Excel 분석", command=self.analyze_excel).pack(side=tk.LEFT, padx=(0, 10))
         self.facility_config_button = ttk.Button(button_frame, text="⚙️ 시설물 설정", command=self.open_facility_config, state='disabled')
-        self.facility_config_button.pack(side=tk.LEFT, padx=(0, 10))
+        self.facility_config_button.pack(side=tk.LEFT, padx=(0, 5))
+        
+        # 시설물 설정 상태 표시 라벨
+        self.config_status_label = ttk.Label(button_frame, text="❌ 설정 없음", foreground="red")
+        self.config_status_label.pack(side=tk.LEFT, padx=(0, 10))
+        
         ttk.Button(button_frame, text="🔄 메타데이터 생성", command=self.generate_metadata).pack(side=tk.LEFT, padx=(0, 10))
         self.export_button = ttk.Button(button_frame, text="📤 내보내기", command=self.export_results, state='disabled')
         self.export_button.pack(side=tk.LEFT, padx=(0, 10))
@@ -572,8 +581,14 @@ class MainApplication:
                 
                 # 시설물 일괄등록용 데이터 생성 (IO 메타데이터가 아닌 시설물 인스턴스)
                 if not self.facility_config:
-                    messagebox.showerror("오류", "시설물 설정이 필요합니다. '⚙️ 시설물 설정' 버튼을 먼저 클릭하세요.")
-                    return
+                    self.log_message("🔄 시설물 설정이 없어 자동 로드를 시도합니다...")
+                    self.auto_load_facility_config()
+                    
+                    if not self.facility_config:
+                        messagebox.showerror("오류", "시설물 설정이 필요합니다. '⚙️ 시설물 설정' 버튼을 먼저 클릭하여 설정을 완료하세요.")
+                        return
+                    else:
+                        self.log_message("✅ 저장된 시설물 설정을 성공적으로 로드했습니다!")
                 
                 # facility_config의 counts 내용 확인
                 self.log_message(f"🔍 시설물 개수 설정 확인:")
@@ -773,6 +788,9 @@ class MainApplication:
             self.log_message(f"  - 개수 설정: {len(result['counts'])}개 시설물")
             self.log_message(f"  - 부속시설물: {len(result['sub_counts'])}개 설정")
             
+            # UI 상태 업데이트
+            self.update_config_status()
+            
             # 시설물 생성기에 설정 적용
             self.facility_generator.facility_abbreviations.update(result['abbreviations'])
         else:
@@ -840,6 +858,89 @@ class MainApplication:
                 
         except Exception as e:
             self.log_message(f"⚠️ 자동 로드 중 오류: {e}")
+
+    def auto_load_facility_config(self):
+        """저장된 시설물 설정 자동 로드"""
+        try:
+            config_dir = Path("config")
+            if not config_dir.exists():
+                self.log_message("📁 설정 폴더가 없습니다. 시설물 설정을 먼저 해주세요.")
+                return
+            
+            # 설정 파일들 확인
+            files_to_check = [
+                "facility_abbreviations.json",
+                "facility_counts.json", 
+                "ventilation_structures.json"
+            ]
+            
+            missing_files = []
+            for file_name in files_to_check:
+                if not (config_dir / file_name).exists():
+                    missing_files.append(file_name)
+            
+            if missing_files:
+                self.log_message(f"📋 일부 설정 파일이 누락됨: {', '.join(missing_files)}")
+                return
+            
+            # 설정 파일들 로드
+            config_data = {}
+            
+            # 1. 시설물 개수 설정 로드
+            with open(config_dir / "facility_counts.json", 'r', encoding='utf-8') as f:
+                counts_data = json.load(f)
+                config_data['counts'] = counts_data
+            
+            # 2. 시설물 약칭 설정 로드  
+            with open(config_dir / "facility_abbreviations.json", 'r', encoding='utf-8') as f:
+                abbr_data = json.load(f)
+                config_data['abbreviations'] = abbr_data
+            
+            # 3. 환기시설 구조 설정 로드
+            with open(config_dir / "ventilation_structures.json", 'r', encoding='utf-8') as f:
+                vent_data = json.load(f)
+                config_data['ventilation_structures'] = vent_data
+            
+            # 기본 구조 설정
+            config_data['sub_counts'] = {}  # 부속시설물 개수
+            config_data['air_cleaner_counts'] = {}  # 24번 시설물 상선/하선
+            config_data['individual_sub_counts'] = {}  # 개별 부속시설물
+            
+            self.facility_config = config_data
+            self.log_message("🔧 저장된 시설물 설정을 자동으로 로드했습니다!")
+            
+            # 설정된 역사와 시설물 정보 표시
+            if 'counts' in config_data:
+                total_facilities = len(config_data['counts'])
+                stations_with_settings = set()
+                for facility_type, station_counts in config_data['counts'].items():
+                    stations_with_settings.update([k for k, v in station_counts.items() if v > 0])
+                
+                self.log_message(f"📊 설정 현황: 시설물 {total_facilities}개 유형, 역사 {len(stations_with_settings)}곳")
+            
+            # UI 상태 업데이트
+            self.update_config_status()
+            
+        except Exception as e:
+            self.log_message(f"⚠️ 시설물 설정 자동 로드 실패: {e}")
+
+    def update_config_status(self):
+        """시설물 설정 상태 UI 업데이트"""
+        if hasattr(self, 'config_status_label'):
+            if self.facility_config:
+                # 설정된 역사 개수 계산
+                stations_with_settings = set()
+                if 'counts' in self.facility_config:
+                    for facility_type, station_counts in self.facility_config['counts'].items():
+                        stations_with_settings.update([k for k, v in station_counts.items() if v > 0])
+                
+                total_facilities = len(self.facility_config.get('counts', {}))
+                self.config_status_label.config(
+                    text=f"✅ 설정 완료 (역사 {len(stations_with_settings)}곳, 시설물 {total_facilities}개)",
+                    foreground="green"
+                )
+            else:
+                self.config_status_label.config(text="❌ 설정 없음", foreground="red")
 
     def run(self):
         """애플리케이션 실행"""
