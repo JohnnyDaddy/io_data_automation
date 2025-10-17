@@ -12,6 +12,7 @@ from datetime import datetime
 from ..core.excel_processor import ExcelProcessor
 from ..core.metadata_generator import MetadataGenerator
 from ..core.facility_metadata_generator import FacilityMetadataGenerator
+from ..core.ventilation_exporter import VentilationStructureExporter
 from ..utils.logger import setup_logger
 from ..utils.file_handler import FileHandler
 from ..config.config_manager import ConfigManager
@@ -31,6 +32,7 @@ class MainApplication:
         self.excel_processor: Optional[ExcelProcessor] = None
         self.metadata_generator = MetadataGenerator()
         self.facility_generator = FacilityMetadataGenerator()
+        self.ventilation_exporter = VentilationStructureExporter()
         self.config_manager = ConfigManager()
         self.ui_builder = UIBuilder(self.root)
         
@@ -76,6 +78,7 @@ class MainApplication:
             'config': self._open_facility_config,
             'generate': self._generate_metadata,
             'export': self._export_results,
+            'ventilation_export': self._export_ventilation_structures,
             'reset': self._reset_ui
         }
         self.buttons = self.ui_builder.create_button_section(main_frame, row, button_callbacks)
@@ -347,6 +350,8 @@ class MainApplication:
                 
                 # 시설물 설정 버튼 활성화
                 self.buttons['config'].config(state='normal')
+                # 환기시설 구조 내보내기 버튼 활성화
+                self.buttons['ventilation_export'].config(state='normal')
                 
             except Exception as e:
                 self._log_message(f"❌ 분석 실패: {e}")
@@ -610,3 +615,74 @@ class MainApplication:
             index += 1
         
         self._log_message(f"🔍 시설물 매핑 완료: {len(self.facility_index_to_code)}개")
+    
+    def _export_ventilation_structures(self):
+        """환기시설 구조 데이터 내보내기"""
+        try:
+            # 선택된 역사 확인
+            selected_stations = self.stations_listbox.curselection()
+            if not selected_stations:
+                messagebox.showwarning("경고", "환기시설 구조를 내보낼 역사를 선택해주세요.")
+                return
+            
+            # 선택된 역사 코드 추출
+            selected_station_codes = []
+            for index in selected_stations:
+                station_text = self.stations_listbox.get(index)
+                # 텍스트에서 역사코드 파싱: "역사명(호선) [코드]" 형식에서 [코드] 추출
+                station_code = station_text.split("[")[1].split("]")[0]
+                selected_station_codes.append(station_code)
+            
+            # 환기시설 설정 확인
+            ventilation_structures = self.facility_config.get('ventilation_structures', {})
+            if not ventilation_structures:
+                messagebox.showwarning("경고", "환기시설 설정 정보가 없습니다.")
+                return
+            
+            # 환기시설 설정이 있는 역사 확인
+            valid_stations = []
+            for station_code in selected_station_codes:
+                if str(station_code) in ventilation_structures:
+                    valid_stations.append(station_code)
+            
+            if not valid_stations:
+                messagebox.showwarning("경고", "선택된 역사 중 환기시설 설정이 있는 역사를 찾을 수 없습니다.")
+                return
+            
+            # 출력 파일 경로 생성
+            output_dir = FileHandler.ensure_output_directory(self.output_directory.get())
+            timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            output_filename = f"환기시설_구조_{timestamp}.csv"
+            output_path = output_dir / output_filename
+            
+            self._log_message("🏗️ 환기시설 구조 데이터 생성 중...")
+            
+            # 환기시설 구조 내보내기
+            success = self.ventilation_exporter.export_ventilation_structures(
+                self.metadata_generator.stations,
+                valid_stations,
+                ventilation_structures,
+                str(output_path)
+            )
+            
+            if success:
+                self._log_message(f"✅ 환기시설 구조 파일 생성: {output_filename}")
+                self._log_message(f"  - 대상 역사: {len(valid_stations)}곳")
+                
+                # 파일 탐색기에서 열기 제안
+                result = messagebox.askyesno(
+                    "완료", 
+                    f"환기시설 구조 데이터가 생성되었습니다.\n\n"
+                    f"파일: {output_filename}\n"
+                    f"대상: {len(valid_stations)}개 역사\n\n"
+                    f"파일 위치를 열어보시겠습니까?"
+                )
+                
+                if result:
+                    FileHandler.open_directory_in_explorer(output_path.parent)
+            else:
+                self._log_message("❌ 환기시설 구조 데이터 생성 실패")
+                
+        except Exception as e:
+            self._log_message(f"❌ 환기시설 구조 내보내기 실패: {e}")
+            messagebox.showerror("오류", f"환기시설 구조 내보내기 중 오류가 발생했습니다:\n{e}")

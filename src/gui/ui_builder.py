@@ -152,6 +152,15 @@ class UIBuilder:
         )
         buttons['export'].pack(side=tk.LEFT, padx=(0, 10))
         
+        # 환기시설 구조 내보내기 버튼
+        buttons['ventilation_export'] = ttk.Button(
+            button_frame, 
+            text="🏗️ 환기시설 구조 내보내기", 
+            command=callbacks.get('ventilation_export'),
+            state='disabled'
+        )
+        buttons['ventilation_export'].pack(side=tk.LEFT, padx=(0, 10))
+        
         # 초기화 버튼
         buttons['reset'] = ttk.Button(
             button_frame, 
