@@ -12,6 +12,28 @@ from loguru import logger
 
 from ..models.data_models import StationInfo, FacilityType
 
+# Excel 컬럼 매핑 상수 정의 (혼란 방지용)
+class ExcelColumns:
+    """Excel 파일의 컬럼 매핑 정의"""
+    A_BLANK = 0                    # A열: 공백
+    B_FACILITY_CLASS_ID = 1        # B열: 시설물분류 ID
+    C_FACILITY_ID = 2              # C열: 시설물 ID
+    D_FACILITY_NAME = 3            # D열: 시설물명
+    E_FACILITY_TYPE = 4            # E열: 시설물타입
+    F_FACILITY_SUBTYPE = 5         # F열: 시설물 타입 세부사항
+    G_DATA_COLLECTION_METHOD = 6   # G열: 데이터 수집 방법 ⭐
+    H_INSTALLATION_DATE = 7        # H열: 설치일자
+    I_INSTALLATION_PLACE = 8       # I열: 설치장소
+    J_INSTALLATION_ADDRESS = 9     # J열: 설치주소
+    K_LATITUDE = 10                # K열: 위도
+    L_LONGITUDE = 11               # L열: 경도
+    M_FACILITY_STATUS = 12         # M열: 시설물상태
+    # ... 나머지 컬럼들
+    U_LINE_INFO = 20               # U열: 호선
+    V_STATION_ID = 21              # V열: 역사ID
+    Y_SUB_FACILITIES = 24          # Y열: 부속시설물 이름
+    Z_SUB_FACILITY_COUNT = 25      # Z열: 부속시설물 개수
+
 @dataclass
 class FacilityInstance:
     """개별 시설물 인스턴스"""
@@ -20,7 +42,7 @@ class FacilityInstance:
     facility_name: str               # D열: 시설물명
     facility_type: str               # E열: 시설물타입 (문자열로 유지)
     facility_subtype: str = ""       # F열: 시설물 타입 세부사항
-    data_collection_method: str = "G304"  # G열: 데이터 수집 방법
+    data_collection_method: str = "G304"  # G열: 데이터 수집 방법 (기본값: G304, 50번 타입은 G305)
     installation_date: str = ""      # H열: 설치일자 YYYYMMDD
     installation_place: str = ""     # I열: 설치장소
     installation_address: str = ""   # J열: 설치주소
@@ -201,8 +223,8 @@ class FacilityMetadataGenerator:
             facility_id = f"VENT_ML_{up_down}_{air_type}_BRZ1"
         elif facility_type == "49":  # SHUTTER_CONTROLLER{시설물순번} (항상 순번 포함)
             facility_id = f"SHUTTER_CONTROLLER{sequence}"
-        elif facility_type == "50":  # {EQUIP/LIGHT}_MODEM{시설물순번} (항상 순번 포함)
-            facility_id = f"{modem_type}_MODEM{sequence}"
+        elif facility_type == "50":  # {EQUIP/LIGHT}_MODEM (순번 없음)
+            facility_id = f"{modem_type}_MODEM"
         elif facility_type == "51":  # FLOOD_BARRIER_{시설물순번} (항상 순번 포함)
             facility_id = f"FLOOD_BARRIER_{sequence}"
         else:
@@ -286,6 +308,51 @@ class FacilityMetadataGenerator:
         
         return ",".join(sub_names), len(sub_names)
     
+    def _generate_modem_instances(self, station, instances):
+        """
+        50번 모뎀 시설물 생성 (EQUIP/LIGHT 2개 고정)
+        
+        특별 요구사항:
+        - G열(data_collection_method) = "G305" (다른 타입은 "G304")
+        - 각 역사마다 정확히 2개 생성: EQUIP_MODEM, LIGHT_MODEM
+        """
+        # 기본 시설물명 가져오기
+        if "50" in self.facility_types:
+            base_fclts_nm = self.facility_types["50"].name
+        else:
+            base_fclts_nm = "모뎀"
+        
+        # EQUIP 모뎀과 LIGHT 모뎀 2개 생성
+        modem_types = [
+            {"type": "EQUIP", "name": "기계설비 LTE-R 모뎀"},
+            {"type": "LIGHT", "name": "조명제어반 LTE-R 모뎀"}
+        ]
+        
+        for modem_info in modem_types:
+            instance = FacilityInstance(
+                facility_classification_id=station.facility_uuid or "",
+                facility_id=self.generate_facility_id(
+                    station=station,
+                    facility_type="50",
+                    facility_name=base_fclts_nm,
+                    sequence=1,
+                    target_count=1,
+                    modem_type=modem_info["type"]
+                ),
+                facility_name=f"{station.station_name}역 {modem_info['name']}",
+                facility_type="50",
+                data_collection_method="G305",  # 50번 타입은 G305로 설정
+                installation_date=self.current_date,
+                installation_place=f"{station.station_name}역",
+                installation_address=f"{station.station_name}역",
+                line_info=f"{station.line_number}호선",
+                station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                sub_facilities="",
+                sub_facility_count=0,
+                sort_order=0
+            )
+            instances.append(instance)
+
     def _generate_fixed_quantity_instances(self, station, facility_type, instances):
         """고정 수량 시설물 생성"""
         config = self.fixed_quantity_facilities[facility_type]
@@ -431,6 +498,11 @@ class FacilityMetadataGenerator:
             # 24번(공기청정기) 특별 처리: 상선/하선 구분
             if facility_type == "24":
                 self._generate_air_cleaner_instances(station, facility_counts, air_cleaner_counts, instances)
+                continue
+            
+            # 50번(모뎀) 특별 처리: EQUIP/LIGHT 2개 고정 생성
+            if facility_type == "50":
+                self._generate_modem_instances(station, instances)
                 continue
             
             # 환기시설 특별 처리: 38(급기), 39(배기), 40(본선환기)
@@ -730,8 +802,12 @@ class FacilityMetadataGenerator:
                 # 역사 추출 (예: "1_STATION_NP" → "NP")
                 station_abbr = instance.station_id.split("_")[-1] if instance.station_id else ""
                 
-                # 시설물 유형 (예: "24" → 24)
-                facility_type_num = int(instance.facility_type)
+                # 시설물 유형 (예: "24" → 24, "G305" → "G305")
+                try:
+                    facility_type_num = int(instance.facility_type)
+                except ValueError:
+                    # 문자열인 경우 (예: "G305") 문자열 그대로 사용
+                    facility_type_num = instance.facility_type
                 
                 return (line_num, station_abbr, facility_type_num)
             
@@ -751,29 +827,15 @@ class FacilityMetadataGenerator:
             for idx, instance in enumerate(sorted_instances):
                 row_idx = 4 + idx  # 5행부터 시작
                 
-                # A열: 공백 (0열)
-                result_df.iloc[row_idx, 0] = ""
-                
-                # B열: 시설물분류 ID (1열)
-                result_df.iloc[row_idx, 1] = instance.facility_classification_id
-                
-                # C열: 시설물 ID (2열)
-                result_df.iloc[row_idx, 2] = instance.facility_id
-                
-                # D열: 시설물명 (3열)
-                result_df.iloc[row_idx, 3] = instance.facility_name
-                
-                # E열: 시설물타입 (4열) - 문자열로 저장 (두 자리 형식 유지)
-                result_df.iloc[row_idx, 4] = instance.facility_type
-                
-                # F열: 시설물 타입 세부사항 (5열) - 공백
-                result_df.iloc[row_idx, 5] = instance.facility_subtype
-                
-                # G열: 데이터 수집 방법 (6열)
-                result_df.iloc[row_idx, 6] = instance.data_collection_method
-                
-                # H열: 설치일자 (7열)
-                result_df.iloc[row_idx, 7] = instance.installation_date
+                # 각 컬럼별 데이터 설정 (상수 사용으로 명확화)
+                result_df.iloc[row_idx, ExcelColumns.A_BLANK] = ""
+                result_df.iloc[row_idx, ExcelColumns.B_FACILITY_CLASS_ID] = instance.facility_classification_id
+                result_df.iloc[row_idx, ExcelColumns.C_FACILITY_ID] = instance.facility_id
+                result_df.iloc[row_idx, ExcelColumns.D_FACILITY_NAME] = instance.facility_name
+                result_df.iloc[row_idx, ExcelColumns.E_FACILITY_TYPE] = instance.facility_type
+                result_df.iloc[row_idx, ExcelColumns.F_FACILITY_SUBTYPE] = instance.facility_subtype
+                result_df.iloc[row_idx, ExcelColumns.G_DATA_COLLECTION_METHOD] = instance.data_collection_method  # ⭐ 중요!
+                result_df.iloc[row_idx, ExcelColumns.H_INSTALLATION_DATE] = instance.installation_date
                 
                 # I열: 설치장소 (8열)
                 result_df.iloc[row_idx, 8] = instance.installation_place

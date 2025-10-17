@@ -379,11 +379,7 @@ class MainApplication:
         
         ttk.Button(button_frame, text="📊 Excel 분석", command=self.analyze_excel).pack(side=tk.LEFT, padx=(0, 10))
         self.facility_config_button = ttk.Button(button_frame, text="⚙️ 시설물 설정", command=self.open_facility_config, state='disabled')
-        self.facility_config_button.pack(side=tk.LEFT, padx=(0, 5))
-        
-        # 시설물 설정 상태 표시 라벨
-        self.config_status_label = ttk.Label(button_frame, text="❌ 설정 없음", foreground="red")
-        self.config_status_label.pack(side=tk.LEFT, padx=(0, 10))
+        self.facility_config_button.pack(side=tk.LEFT, padx=(0, 10))
         
         ttk.Button(button_frame, text="🔄 메타데이터 생성", command=self.generate_metadata).pack(side=tk.LEFT, padx=(0, 10))
         self.export_button = ttk.Button(button_frame, text="📤 내보내기", command=self.export_results, state='disabled')
@@ -822,7 +818,8 @@ class MainApplication:
         dialog = FacilityConfigDialog(
             self.root,
             facility_dict,
-            target_stations
+            target_stations,
+            self.facility_config  # 기존 설정 전달
         )
         
         result = dialog.show()
@@ -984,21 +981,8 @@ class MainApplication:
 
     def update_config_status(self):
         """시설물 설정 상태 UI 업데이트"""
-        if hasattr(self, 'config_status_label'):
-            if self.facility_config:
-                # 설정된 역사 개수 계산
-                stations_with_settings = set()
-                if 'counts' in self.facility_config:
-                    for facility_type, station_counts in self.facility_config['counts'].items():
-                        stations_with_settings.update([k for k, v in station_counts.items() if v > 0])
-                
-                total_facilities = len(self.facility_config.get('counts', {}))
-                self.config_status_label.config(
-                    text=f"✅ 설정 완료 (역사 {len(stations_with_settings)}곳, 시설물 {total_facilities}개)",
-                    foreground="green"
-                )
-            else:
-                self.config_status_label.config(text="❌ 설정 없음", foreground="red")
+        # 시설물 설정 상태 라벨이 제거되어 빈 함수로 유지
+        pass
 
     def run(self):
         """애플리케이션 실행"""

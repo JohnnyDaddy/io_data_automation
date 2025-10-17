@@ -1,5 +1,5 @@
 {
-  "1_NP": {
+  "134": {
     "38_39": {
       "separators": [
         {
@@ -118,48 +118,6 @@
           }
         }
       }
-    }
-  },
-  "134": {
-    "38_39": {
-      "separators": [
-        {
-          "code": "A",
-          "name": "환기실A"
-        },
-        {
-          "code": "B",
-          "name": "환기실B"
-        },
-        {
-          "code": "C",
-          "name": "환기실C"
-        },
-        {
-          "code": "D",
-          "name": "환기실D"
-        },
-        {
-          "code": "E",
-          "name": "환기실E"
-        }
-      ],
-      "areas": {},
-      "equipment_counts": {}
-    },
-    "40": {
-      "separators": [
-        {
-          "code": "UP",
-          "name": "상선"
-        },
-        {
-          "code": "DOWN",
-          "name": "하선"
-        }
-      ],
-      "areas": {},
-      "equipment_counts": {}
     }
   }
 }

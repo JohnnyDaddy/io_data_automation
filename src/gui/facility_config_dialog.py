@@ -12,7 +12,7 @@ from pathlib import Path
 class FacilityConfigDialog:
     """시설물 설정 대화상자"""
     
-    def __init__(self, parent, facility_types: Dict[str, str], selected_stations: Dict):
+    def __init__(self, parent, facility_types: Dict[str, str], selected_stations: Dict, existing_config=None):
         self.parent = parent
         self.facility_types = facility_types  # {code_str: name}
         self.selected_stations = selected_stations  # {station_key: station_info}
@@ -23,6 +23,15 @@ class FacilityConfigDialog:
         self.facility_counts = {}  # {facility_type_str: {station: count}}
         self.sub_facility_counts = {}  # {facility_type_str: count}
         self.ventilation_structures = {}  # 환기시설 구조 정보
+        self.individual_sub_counts = {}  # 개별 시설물별 부속시설물 개수 저장
+        
+        # 기존 설정 로드 (있는 경우)
+        if existing_config:
+            self.facility_abbreviations = existing_config.get('abbreviations', {}).copy()
+            self.facility_counts = existing_config.get('counts', {}).copy()
+            self.sub_facility_counts = existing_config.get('sub_counts', {}).copy()
+            self.ventilation_structures = existing_config.get('ventilation_structures', {}).copy()
+            self.individual_sub_counts = existing_config.get('individual_sub_counts', {}).copy()
         
         # 기본 약칭 로드
         self._load_default_abbreviations()
@@ -358,7 +367,7 @@ class FacilityConfigDialog:
         
         # 고정 수량 시설물 및 환기시설 (사용자 설정 제외)
         fixed_quantity_facilities = {
-            "32", "33", "34", "35", "36", "37", "38", "39", "40", "41"
+            "32", "33", "34", "35", "36", "37", "38", "39", "40", "41", "50"
         }
         
         # 각 시설물별 역사별 개수 입력
@@ -433,7 +442,7 @@ class FacilityConfigDialog:
     def _create_ventilation_tab(self, notebook):
         """환기시설 설정 탭 생성"""
         vent_frame = ttk.Frame(notebook)
-        notebook.add(vent_frame, text="🌬️ 환기시설")
+        notebook.add(vent_frame, text="환기시설")
         
         # 설명
         desc_frame = ttk.Frame(vent_frame)
@@ -1322,7 +1331,7 @@ class FacilityConfigDialog:
         # 설명
         ttk.Label(
             sub_frame,
-            text="각 시설물별로 부속시설물 개수를 개별 설정할 수 있습니다.",
+            text="각 시설물별로 부속시설물(펌프) 개수를 직접 설정할 수 있습니다.",
             font=("Arial", 9)
         ).pack(pady=5)
         
@@ -1373,9 +1382,8 @@ class FacilityConfigDialog:
             "23": "연결통로배수조"
         }
         
-        self.sub_count_entries = {}
-        self.sub_detail_buttons = {}  # 상세 설정 버튼들
-        self.individual_sub_counts = {}  # 개별 시설물별 부속시설물 개수 저장
+        self.sub_count_entries = {}  # 부속시설물 개수 입력 필드들
+        self.sub_facility_frames = {}  # 부속시설물 설정 프레임들 (동적 업데이트용)
         
         row_idx = 0
         for code, name in sub_facilities.items():
@@ -1384,116 +1392,84 @@ class FacilityConfigDialog:
                 main_frame = ttk.LabelFrame(scrollable_frame, text=name, padding="10")
                 main_frame.grid(row=row_idx, column=0, columnspan=3, sticky="ew", pady=5, padx=5)
                 
-                # 각 역사별 상세 설정 버튼
+                # 부속시설물명 결정
+                if code in ["19", "21", "23"]:  # 배수조류
+                    sub_facility_name = "배수펌프"
+                else:  # 15, 16, 17 (탱크류)
+                    sub_facility_name = "펌프"
+                
+                # 각 역사별 부속시설물 설정
                 for col_idx, (station_key, station_info) in enumerate(self.selected_stations.items()):
                     station_frame = ttk.Frame(main_frame)
-                    station_frame.pack(fill=tk.X, pady=2)
+                    station_frame.pack(fill=tk.X, pady=3)
                     
                     display_name = f"{station_info.station_name}({station_info.line_number}호선)"
                     ttk.Label(station_frame, text=display_name, width=20).pack(side=tk.LEFT)
                     
-                    # 해당 역사에 이 시설물이 있는지 확인
-                    facility_count = 0
-                    if hasattr(self, 'count_entries') and code in self.count_entries and station_key in self.count_entries[code]:
-                        # 일단 기본값 1로 설정 (나중에 업데이트됨)
-                        facility_count = 1
+                    # 부속시설물 설정 영역을 위한 내부 프레임
+                    sub_config_frame = ttk.Frame(station_frame)
+                    sub_config_frame.pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(10, 0))
                     
-                    count_label = ttk.Label(station_frame, text=f"시설물 개수: {facility_count}개")
-                    count_label.pack(side=tk.LEFT, padx=(10, 0))
+                    # 시설물별 부속시설물 개수 입력 필드들을 저장할 딕셔너리 초기화
+                    if code not in self.sub_count_entries:
+                        self.sub_count_entries[code] = {}
+                    if station_key not in self.sub_count_entries[code]:
+                        self.sub_count_entries[code][station_key] = []
                     
-                    # 상세 설정 버튼
-                    detail_btn = ttk.Button(
-                        station_frame,
-                        text="상세 설정",
-                        command=lambda c=code, s=station_key, si=station_info: self._open_sub_detail_dialog(c, s, si)
-                    )
-                    detail_btn.pack(side=tk.RIGHT)
-                    
-                    # 버튼과 라벨 저장
-                    if code not in self.sub_detail_buttons:
-                        self.sub_detail_buttons[code] = {}
-                    self.sub_detail_buttons[code][station_key] = {
-                        'button': detail_btn,
-                        'label': count_label
+                    # 부속시설물 설정 프레임 저장 (나중에 동적 업데이트를 위해)
+                    if code not in self.sub_facility_frames:
+                        self.sub_facility_frames[code] = {}
+                    self.sub_facility_frames[code][station_key] = {
+                        'frame': sub_config_frame,
+                        'sub_facility_name': sub_facility_name
                     }
+                    
+                    # 초기 부속시설물 설정 영역 생성 (시설물 개수에 따라 동적으로 업데이트됨)
+                    self._update_sub_facility_inputs(code, station_key)
                 
                 row_idx += 1
     
-    def _open_sub_detail_dialog(self, facility_code, station_key, station_info):
-        """개별 시설물별 부속시설물 상세 설정 다이얼로그"""
-        # 현재 시설물 개수 가져오기
-        facility_count = 0
-        if hasattr(self, 'count_entries') and facility_code in self.count_entries and station_key in self.count_entries[facility_code]:
-            facility_count = self.count_entries[facility_code][station_key].get()
-        
-        if facility_count <= 0:
-            messagebox.showinfo("알림", "먼저 시설물 개수를 1개 이상으로 설정해주세요.")
+    def _update_sub_facility_inputs(self, facility_code, station_key):
+        """부속시설물 개수 입력 필드들을 동적으로 업데이트"""
+        if (facility_code not in self.sub_facility_frames or 
+            station_key not in self.sub_facility_frames[facility_code]):
             return
         
-        # 시설물명과 부속시설물명 결정
+        frame_info = self.sub_facility_frames[facility_code][station_key]
+        parent_frame = frame_info['frame']
+        sub_facility_name = frame_info['sub_facility_name']
+        
+        # 기존 입력 필드들 제거
+        for widget in parent_frame.winfo_children():
+            widget.destroy()
+        
+        # 현재 시설물 개수 가져오기
+        facility_count = 0
+        if (hasattr(self, 'count_entries') and 
+            facility_code in self.count_entries and 
+            station_key in self.count_entries[facility_code]):
+            facility_count = self.count_entries[facility_code][station_key].get()
+        
+        # 시설물별 부속시설물 개수 입력 필드 초기화
+        self.sub_count_entries[facility_code][station_key] = []
+        
+        if facility_count <= 0:
+            # 시설물이 없으면 "시설물 없음" 표시
+            ttk.Label(parent_frame, text="시설물 없음", foreground="gray").pack(side=tk.LEFT)
+            return
+        
+        # 각 시설물별로 부속시설물 개수 입력 필드 생성
         facility_name = self.facility_types[facility_code]
-        if facility_code in ["19", "21", "23"]:  # 배수조류
-            sub_facility_prefix = "배수펌프"
-        else:  # 15, 16, 17 (탱크류)
-            sub_facility_prefix = "펌프"
         
-        # 다이얼로그 생성
-        detail_dialog = tk.Toplevel(self.dialog)
-        detail_dialog.title(f"{facility_name} 부속시설물 설정")
-        detail_dialog.geometry("400x500")
-        detail_dialog.transient(self.dialog)
-        detail_dialog.grab_set()
-        
-        # 메인 프레임
-        main_frame = ttk.Frame(detail_dialog, padding="10")
-        main_frame.pack(fill=tk.BOTH, expand=True)
-        
-        # 제목
-        title_text = f"{station_info.station_name}역 - {facility_name} 부속시설물 설정"
-        ttk.Label(main_frame, text=title_text, font=("Arial", 12, "bold")).pack(pady=(0, 10))
-        
-        # 설명
-        desc_text = f"각 {facility_name}별로 {sub_facility_prefix} 개수를 설정하세요."
-        ttk.Label(main_frame, text=desc_text, font=("Arial", 9)).pack(pady=(0, 10))
-        
-        # 스크롤 가능한 프레임 (마우스휠 지원)
-        scroll_container = ttk.Frame(main_frame)
-        scroll_container.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
-        
-        canvas = tk.Canvas(scroll_container)
-        scrollbar = ttk.Scrollbar(scroll_container, orient="vertical", command=canvas.yview)
-        scrollable_frame = ttk.Frame(canvas)
-        
-        def configure_scroll_region(event):
-            canvas.configure(scrollregion=canvas.bbox("all"))
-        
-        def bind_mousewheel(event):
-            canvas.bind_all("<MouseWheel>", on_mousewheel)
-        
-        def unbind_mousewheel(event):
-            canvas.unbind_all("<MouseWheel>")
-        
-        def on_mousewheel(event):
-            canvas.yview_scroll(int(-1*(event.delta/120)), "units")
-        
-        scrollable_frame.bind("<Configure>", configure_scroll_region)
-        canvas.bind('<Enter>', bind_mousewheel)
-        canvas.bind('<Leave>', unbind_mousewheel)
-        
-        canvas.create_window((0, 0), window=scrollable_frame, anchor="nw")
-        canvas.configure(yscrollcommand=scrollbar.set)
-        
-        canvas.pack(side="left", fill="both", expand=True)
-        scrollbar.pack(side="right", fill="y")
-        
-        # 각 시설물별 부속시설물 개수 입력
-        sub_entries = []
         for i in range(facility_count):
             facility_num = i + 1
-            frame = ttk.LabelFrame(scrollable_frame, text=f"{facility_name}{facility_num}", padding="5")
-            frame.pack(fill=tk.X, pady=2, padx=5)
             
-            ttk.Label(frame, text=f"{sub_facility_prefix} 개수:").pack(side=tk.LEFT)
+            # 시설물별 프레임
+            facility_frame = ttk.LabelFrame(parent_frame, text=f"{facility_name}{facility_num}", padding="5")
+            facility_frame.pack(side=tk.LEFT, padx=5, pady=2)
+            
+            # 라벨과 입력 필드
+            ttk.Label(facility_frame, text=f"{sub_facility_name}:").pack(side=tk.LEFT)
             
             # 저장된 값이 있으면 사용, 없으면 기본값 2
             saved_value = 2
@@ -1503,60 +1479,46 @@ class FacilityConfigDialog:
                 saved_value = self.individual_sub_counts[facility_code][station_key][i]
             
             count_var = tk.IntVar(value=saved_value)
-            spinbox = tk.Spinbox(frame, from_=0, to=50, textvariable=count_var, width=5)
-            spinbox.pack(side=tk.RIGHT)
+            spinbox = tk.Spinbox(
+                facility_frame, 
+                from_=0, 
+                to=50, 
+                textvariable=count_var, 
+                width=5
+            )
+            spinbox.pack(side=tk.LEFT, padx=(5, 0))
             
-            sub_entries.append(count_var)
+            # 변경 시 자동 저장을 위한 이벤트 바인딩
+            count_var.trace_add('write', lambda *args, fc=facility_code, sk=station_key: self._save_sub_facility_counts(fc, sk))
+            
+            self.sub_count_entries[facility_code][station_key].append(count_var)
         
-        # 버튼 프레임
-        button_frame = ttk.Frame(main_frame)
-        button_frame.pack(fill=tk.X)
+        # 초기 저장
+        self._save_sub_facility_counts(facility_code, station_key)
+    
+    def _save_sub_facility_counts(self, facility_code, station_key):
+        """부속시설물 개수를 individual_sub_counts에 저장"""
+        if (facility_code not in self.sub_count_entries or 
+            station_key not in self.sub_count_entries[facility_code]):
+            return
         
-        def save_sub_details():
-            # 개별 부속시설물 개수 저장
-            if facility_code not in self.individual_sub_counts:
-                self.individual_sub_counts[facility_code] = {}
-            
-            self.individual_sub_counts[facility_code][station_key] = [var.get() for var in sub_entries]
-            
-            # 버튼 상태 업데이트 (설정 완료 표시)
-            if (facility_code in self.sub_detail_buttons and 
-                station_key in self.sub_detail_buttons[facility_code]):
-                self.sub_detail_buttons[facility_code][station_key]['button'].config(text="설정 완료 ✓")
-            
-            detail_dialog.destroy()
+        if facility_code not in self.individual_sub_counts:
+            self.individual_sub_counts[facility_code] = {}
         
-        ttk.Button(button_frame, text="확인", command=save_sub_details).pack(side=tk.RIGHT, padx=(10, 0))
-        ttk.Button(button_frame, text="취소", command=detail_dialog.destroy).pack(side=tk.RIGHT)
+        # 현재 입력된 값들을 수집
+        counts = []
+        for count_var in self.sub_count_entries[facility_code][station_key]:
+            counts.append(count_var.get())
+        
+        self.individual_sub_counts[facility_code][station_key] = counts
     
     def _update_sub_facility_counts(self):
         """시설물 개수 변경 시 부속시설물 설정 탭 업데이트"""
-        if hasattr(self, 'sub_detail_buttons'):
-            for facility_code in self.sub_detail_buttons:
-                for station_key in self.sub_detail_buttons[facility_code]:
-                    # 현재 시설물 개수 가져오기
-                    facility_count = 0
-                    if (hasattr(self, 'count_entries') and 
-                        facility_code in self.count_entries and 
-                        station_key in self.count_entries[facility_code]):
-                        facility_count = self.count_entries[facility_code][station_key].get()
-                    
-                    # 라벨 업데이트
-                    label = self.sub_detail_buttons[facility_code][station_key]['label']
-                    label.config(text=f"시설물 개수: {facility_count}개")
-                    
-                    # 버튼 활성화/비활성화
-                    button = self.sub_detail_buttons[facility_code][station_key]['button']
-                    if facility_count > 0:
-                        button.config(state='normal')
-                        # 설정 완료 상태 확인
-                        if (facility_code in self.individual_sub_counts and 
-                            station_key in self.individual_sub_counts[facility_code]):
-                            button.config(text="설정 완료 ✓")
-                        else:
-                            button.config(text="상세 설정")
-                    else:
-                        button.config(state='disabled', text="상세 설정")
+        if hasattr(self, 'sub_facility_frames'):
+            for facility_code in self.sub_facility_frames:
+                for station_key in self.sub_facility_frames[facility_code]:
+                    # 부속시설물 입력 필드들을 동적으로 업데이트
+                    self._update_sub_facility_inputs(facility_code, station_key)
     
     def _ok_clicked(self):
         """확인 버튼 클릭"""
@@ -1596,10 +1558,10 @@ class FacilityConfigDialog:
                         'DOWN': up_down_vars['DOWN'].get()
                     }
             
-            # 부속시설물 개수 수집 (기존 방식 - 하위 호환성)
-            if hasattr(self, 'sub_count_entries'):
-                for code, var in self.sub_count_entries.items():
-                    self.sub_facility_counts[code] = var.get()
+            # 부속시설물 개수 수집 (새로운 방식 - 개별 시설물별)
+            # individual_sub_counts가 이미 _save_sub_facility_counts에서 관리되므로 별도 처리 불필요
+            # 기존 sub_facility_counts는 하위 호환성을 위해 빈 딕셔너리로 유지
+            self.sub_facility_counts = {}
             
             # 약칭 설정 저장
             self._save_abbreviations()
