@@ -294,7 +294,9 @@ class MainApplication:
     # 유틸리티 메서드들
     def _log_message(self, message: str):
         """로그 메시지 출력"""
-        self.log_text.insert(tk.END, f"{message}\\n")
+        # 기존 \n 문자열을 실제 줄바꿈으로 변환
+        formatted_message = message.replace('\\n', '\n')
+        self.log_text.insert(tk.END, f"{formatted_message}\n")
         self.log_text.see(tk.END)
         self.root.update_idletasks()
         

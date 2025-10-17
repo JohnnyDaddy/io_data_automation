@@ -661,16 +661,18 @@ class FacilityMetadataGenerator:
     
     def _generate_ventilation_instances(self, station, facility_type, ventilation_structures, instances):
         """환기시설 인스턴스 생성 (38: 급기, 39: 배기, 40: 본선환기)"""
+        # 환기시설 구조 정보가 없으면 기본 1개 생성
         if not ventilation_structures:
+            self._generate_basic_ventilation_instance(station, facility_type, instances)
             return
         
-        # 역사 키 생성 (예: "1_NP")
-        station_key = f"{station.line_number}_{station.station_abbr}"
-        
-        if station_key not in ventilation_structures:
+        # 역사코드로 환기시설 설정 찾기 (문자열로 변환)
+        station_code_str = str(station.station_code)
+        if station_code_str not in ventilation_structures:
+            self._generate_basic_ventilation_instance(station, facility_type, instances)
             return
         
-        station_vent_data = ventilation_structures[station_key]
+        station_vent_data = ventilation_structures[station_code_str]
         
         # 기본 시설물명 가져오기
         if facility_type in self.facility_types:
@@ -770,6 +772,35 @@ class FacilityMetadataGenerator:
                         )
                         instances.append(instance)
     
+    def _generate_basic_ventilation_instance(self, station, facility_type, instances):
+        """환기시설 구조 정보가 없을 때 기본 환기시설 1개 생성"""
+        # 기본 시설물명 가져오기
+        if facility_type in self.facility_types:
+            base_fclts_nm = self.facility_types[facility_type].name
+        else:
+            facility_names = {"38": "급기", "39": "배기", "40": "본선환기"}
+            base_fclts_nm = facility_names.get(facility_type, f"시설물_{facility_type}")
+        
+        # 기본 ID 생성
+        fclts_id = f"{station.line_number}_{station.station_abbr}_VENT_{facility_type}_001"
+        
+        # 기본 인스턴스 생성
+        instance = FacilityInstance(
+            facility_classification_id=station.facility_uuid or "",
+            facility_id=fclts_id,
+            facility_name=base_fclts_nm,
+            facility_type=facility_type,
+            installation_date=self.current_date,
+            installation_place=f"{station.station_name}역",
+            installation_address=f"{station.station_name}역",
+            line_info=f"{station.line_number}호선",
+            station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+            sub_facilities="",
+            sub_facility_count=0,
+            sort_order=0
+        )
+        instances.append(instance)
+    
     def export_to_excel(
         self, 
         instances: List[FacilityInstance],
@@ -788,11 +819,12 @@ class FacilityMetadataGenerator:
             성공 여부
         """
         try:
-            if not template_path:
-                template_path = "facility_result_sample.xlsx"
-            
-            # 템플릿 파일 로드
-            template_df = pd.read_excel(template_path, header=None)
+            # 템플릿 파일이 있으면 사용, 없으면 기본 헤더 생성
+            template_df = None
+            if template_path and Path(template_path).exists():
+                template_df = pd.read_excel(template_path, header=None)
+            elif Path("facility_result_sample.xlsx").exists():
+                template_df = pd.read_excel("facility_result_sample.xlsx", header=None)
             
             # 호선, 역사, 시설물 유형 오름차순 정렬
             def sort_key(instance):
@@ -817,11 +849,16 @@ class FacilityMetadataGenerator:
             total_rows = 4 + len(sorted_instances)
             result_df = pd.DataFrame(index=range(total_rows), columns=range(29))  # A~AC열 (29개)
             
-            # 1-4행은 템플릿에서 복사 (원본과 동일)
-            for row_idx in range(4):
-                if row_idx < len(template_df):
-                    for col_idx in range(min(29, len(template_df.columns))):
-                        result_df.iloc[row_idx, col_idx] = template_df.iloc[row_idx, col_idx]
+            # 1-4행 헤더 설정 (템플릿이 있으면 복사, 없으면 기본 헤더 생성)
+            if template_df is not None:
+                # 템플릿에서 헤더 복사
+                for row_idx in range(4):
+                    if row_idx < len(template_df):
+                        for col_idx in range(min(29, len(template_df.columns))):
+                            result_df.iloc[row_idx, col_idx] = template_df.iloc[row_idx, col_idx]
+            else:
+                # 기본 헤더 생성 (템플릿 파일이 없는 경우)
+                self._create_default_headers(result_df)
             
             # 5행부터 시설물 데이터 입력 (정렬된 순서로)
             for idx, instance in enumerate(sorted_instances):
@@ -931,3 +968,31 @@ class FacilityMetadataGenerator:
         }
         
         return backup_info
+    
+    def _create_default_headers(self, result_df: pd.DataFrame):
+        """
+        템플릿 파일이 없을 때 기본 헤더를 생성합니다.
+        
+        Args:
+            result_df: 결과 데이터프레임
+        """
+        # 1행: 타이틀
+        result_df.iloc[0, 0] = "시설물 일괄등록 파일"
+        
+        # 2행: 생성 정보
+        result_df.iloc[1, 0] = f"생성일시: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+        
+        # 3행: 빈 행
+        
+        # 4행: 컬럼 헤더
+        headers = [
+            "", "시설물분류ID", "시설물ID", "시설물명", "시설물유형", "시설물세부유형",
+            "데이터수집방법", "설치일자", "설치장소", "좌표X", "좌표Y", "좌표Z",
+            "관리부서", "관리담당자", "연락처", "제조사", "모델명", "시리얼번호",
+            "사양정보", "상태", "비고", "호선정보", "역사ID", "영역구분",
+            "층정보", "구역정보", "상세위치", "추가정보1", "추가정보2"
+        ]
+        
+        for idx, header in enumerate(headers):
+            if idx < 29:  # A~AC열 (29개)
+                result_df.iloc[3, idx] = header

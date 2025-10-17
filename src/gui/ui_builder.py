@@ -169,7 +169,12 @@ class UIBuilder:
         log_frame.columnconfigure(0, weight=1)
         log_frame.rowconfigure(0, weight=1)
         
-        log_text = ScrolledText(log_frame, height=10, width=80)
+        log_text = ScrolledText(
+            log_frame, 
+            height=10, 
+            width=80,
+            wrap=tk.WORD  # 단어 단위로 줄바꿈
+        )
         log_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
         
         return log_text
