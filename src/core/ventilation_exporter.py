@@ -77,7 +77,9 @@ class VentilationStructureExporter:
     def _generate_station_csv_data(self, station: StationInfo, station_vent_data: Dict) -> List[Dict]:
         """특정 역사의 환기시설 CSV 데이터 생성"""
         rows = []
-        sort_counter = 1
+        
+        # 레벨별 sort 카운터 초기화 (글로벌)
+        level_counters = {1: 1, 2: 1}
         
         # 역사 ID 생성
         station_id = f"{station.line_number}_STATION_{station.station_abbr}"
@@ -90,38 +92,38 @@ class VentilationStructureExporter:
             "code_id": station_id,
             "parent_id": "BTC_STATION",
             "code_name": station.station_name,
-            "code_dscr": None,
+            "code_dscr": "NULL",
             "level": 1,
-            "sort": sort_counter,
-            "modbus_io_id": None,
-            "state_value": None,
+            "sort": level_counters[1],
+            "modbus_io_id": "NULL",
+            "state_value": "NULL",
             "create_dtm": self.current_date,
-            "create_user": None,
-            "updt_dtm": None,
-            "updt_user": None,
+            "create_user": "developer",
+            "updt_dtm": self.current_date,
+            "updt_user": "developer",
             "use_at": "Y",
-            "modbus_io_nm": None,
-            "position_note": None
+            "modbus_io_nm": "NULL",
+            "position_note": "NULL"
         })
-        sort_counter += 1
+        level_counters[1] += 1
         
         # 38_39 시설물 처리
         if "38_39" in station_vent_data:
-            vent_38_39_rows, sort_counter = self._generate_38_39_data(
-                station, station_vent_data["38_39"], station_id, sort_counter
+            vent_38_39_rows = self._generate_38_39_data(
+                station, station_vent_data["38_39"], station_id, level_counters
             )
             rows.extend(vent_38_39_rows)
         
         # 40번 시설물 처리  
         if "40" in station_vent_data:
-            vent_40_rows, sort_counter = self._generate_40_data(
-                station, station_vent_data["40"], station_id, sort_counter
+            vent_40_rows = self._generate_40_data(
+                station, station_vent_data["40"], station_id, level_counters
             )
             rows.extend(vent_40_rows)
         
         return rows
     
-    def _generate_38_39_data(self, station: StationInfo, vent_data: Dict, station_id: str, sort_counter: int) -> tuple:
+    def _generate_38_39_data(self, station: StationInfo, vent_data: Dict, station_id: str, level_counters: Dict) -> List[Dict]:
         """38/39번 환기시설 데이터 생성"""
         rows = []
         
@@ -143,20 +145,23 @@ class VentilationStructureExporter:
                 "code_id": group_id,
                 "parent_id": station_id,
                 "code_name": sep_name,
-                "code_dscr": None,
+                "code_dscr": "NULL",
                 "level": 2,
-                "sort": sort_counter,
-                "modbus_io_id": None,
-                "state_value": None,
+                "sort": level_counters[2],
+                "modbus_io_id": "NULL",
+                "state_value": "NULL",
                 "create_dtm": self.current_date,
-                "create_user": None,
-                "updt_dtm": None,
-                "updt_user": None,
+                "create_user": "developer",
+                "updt_dtm": self.current_date,
+                "updt_user": "developer",
                 "use_at": "Y",
-                "modbus_io_nm": None,
-                "position_note": None
+                "modbus_io_nm": "NULL",
+                "position_note": "NULL"
             })
-            sort_counter += 1
+            level_counters[2] += 1
+            
+            # 이 환기실 그룹의 Level 3 카운터 초기화
+            level_3_counter = 1
             
             # Level 3: 영역
             if sep_code in areas:
@@ -173,33 +178,33 @@ class VentilationStructureExporter:
                         "code_id": area_id,
                         "parent_id": group_id,
                         "code_name": area_name,
-                        "code_dscr": None,
+                        "code_dscr": "NULL",
                         "level": 3,
-                        "sort": sort_counter * 100 + int(area.get("sort", 1)),
-                        "modbus_io_id": None,
-                        "state_value": None,
+                        "sort": level_3_counter,
+                        "modbus_io_id": "NULL",
+                        "state_value": "NULL",
                         "create_dtm": self.current_date,
-                        "create_user": None,
-                        "updt_dtm": None,
-                        "updt_user": None,
+                        "create_user": "developer",
+                        "updt_dtm": self.current_date,
+                        "updt_user": "developer",
                         "use_at": "Y",
-                        "modbus_io_nm": None,
-                        "position_note": None
+                        "modbus_io_nm": "NULL",
+                        "position_note": "NULL"
                     })
+                    level_3_counter += 1
                     
-                    # Level 4: 장비
+                    # Level 4: 장비 (이 영역의 Level 4 카운터 초기화)
                     if sep_code in equipment_counts and area_code in equipment_counts[sep_code]:
+                        level_4_counter = 1
                         equipment_rows = self._generate_equipment_data(
                             station, area_id, equipment_counts[sep_code][area_code], 
-                            sep_code, area_name, sort_counter * 1000
+                            sep_code, area_name, level_4_counter
                         )
                         rows.extend(equipment_rows)
-                    
-                    sort_counter += 1
         
-        return rows, sort_counter
+        return rows
     
-    def _generate_40_data(self, station: StationInfo, vent_data: Dict, station_id: str, sort_counter: int) -> tuple:
+    def _generate_40_data(self, station: StationInfo, vent_data: Dict, station_id: str, level_counters: Dict) -> List[Dict]:
         """40번 본선환기 데이터 생성"""
         rows = []
         
@@ -213,62 +218,77 @@ class VentilationStructureExporter:
             "code_id": ml_group_id,
             "parent_id": station_id,
             "code_name": "본선 환기",
-            "code_dscr": None,
+            "code_dscr": "NULL",
             "level": 2,
-            "sort": sort_counter,
-            "modbus_io_id": None,
-            "state_value": None,
+            "sort": level_counters[2],
+            "modbus_io_id": "NULL",
+            "state_value": "NULL",
             "create_dtm": self.current_date,
-            "create_user": None,
-            "updt_dtm": None,
-            "updt_user": None,
+            "create_user": "developer",
+            "updt_dtm": self.current_date,
+            "updt_user": "developer",
             "use_at": "Y",
-            "modbus_io_nm": None,
-            "position_note": None
+            "modbus_io_nm": "NULL",
+            "position_note": "NULL"
         })
-        sort_counter += 1
+        level_counters[2] += 1
         
         separators = vent_data.get("separators", [])
+        areas = vent_data.get("areas", {})
         equipment_counts = vent_data.get("equipment_counts", {})
+        
+        # 본선환기 그룹의 Level 3 카운터 초기화
+        level_3_counter = 1
         
         # Level 3: 상선/하선 구분
         for separator in separators:
             sep_code = separator["code"]
             sep_name = separator["name"]
             
-            direction_name = f"본선 배기 ({sep_name})"
-            direction_id = f"{ml_group_id}_{sep_code}_EXH"
-            
-            rows.append({
-                "group_cl": "FCLTS-SUB-GR",
-                "group_at": "D",
-                "station_id": station_id,
-                "code_id": direction_id,
-                "parent_id": ml_group_id,
-                "code_name": direction_name,
-                "code_dscr": None,
-                "level": 3,
-                "sort": sort_counter * 10,
-                "modbus_io_id": None,
-                "state_value": None,
-                "create_dtm": self.current_date,
-                "create_user": None,
-                "updt_dtm": None,
-                "updt_user": None,
-                "use_at": "Y",
-                "modbus_io_nm": None,
-                "position_note": None
-            })
-            
-            # Level 4: 송풍기들
+            # Level 4: 송풍기들 (이 방향의 Level 4 카운터 초기화)
+            level_4_counter = 1
             if sep_code in equipment_counts:
                 for area_code, equipment in equipment_counts[sep_code].items():
                     if "송풍기" in equipment:
+                        # 영역 이름 찾기
+                        area_name = area_code
+                        if sep_code in areas:
+                            for area_info in areas[sep_code]:
+                                if area_info["code"] == area_code:
+                                    area_name = area_info["name"]
+                                    break
+                        
+                        # Level 3: 영역별 배기 그룹
+                        direction_name = f"본선 배기 ({sep_name})"
+                        direction_id = f"{ml_group_id}_{sep_code}_{area_code}"
+                        
+                        rows.append({
+                            "group_cl": "FCLTS-SUB-GR",
+                            "group_at": "D",
+                            "station_id": station_id,
+                            "code_id": direction_id,
+                            "parent_id": ml_group_id,
+                            "code_name": direction_name,
+                            "code_dscr": "NULL",
+                            "level": 3,
+                            "sort": level_3_counter,
+                            "modbus_io_id": "NULL",
+                            "state_value": "NULL",
+                            "create_dtm": self.current_date,
+                            "create_user": "developer",
+                            "updt_dtm": self.current_date,
+                            "updt_user": "developer",
+                            "use_at": "Y",
+                            "modbus_io_nm": "NULL",
+                            "position_note": "NULL"
+                        })
+                        level_3_counter += 1
+                        
                         fan_count = equipment["송풍기"]
                         for i in range(1, fan_count + 1):
                             fan_id = f"{direction_id}_BRZ{i}"
                             fan_name = f"송풍기{i}호"
-                            fan_desc = f"본선{sep_name} 배기 영역{area_code} 송풍기{i}호"
+                            fan_desc = f"본선{sep_name} 배기 {area_name} 송풍기{i}호"
                             
                             rows.append({
                                 "group_cl": f"VENT_ML_{sep_code}",
@@ -279,27 +299,26 @@ class VentilationStructureExporter:
                                 "code_name": fan_name,
                                 "code_dscr": fan_desc,
                                 "level": 4,
-                                "sort": sort_counter * 100 + i,
-                                "modbus_io_id": None,
-                                "state_value": None,
+                                "sort": level_4_counter,
+                                "modbus_io_id": "NULL",
+                                "state_value": "NULL",
                                 "create_dtm": self.current_date,
-                                "create_user": None,
-                                "updt_dtm": None,
-                                "updt_user": None,
+                                "create_user": "developer",
+                                "updt_dtm": self.current_date,
+                                "updt_user": "developer",
                                 "use_at": "Y",
-                                "modbus_io_nm": None,
-                                "position_note": None
+                                "modbus_io_nm": "NULL",
+                                "position_note": "NULL"
                             })
+                            level_4_counter += 1
             
-            sort_counter += 1
-        
-        return rows, sort_counter
+        return rows
     
     def _generate_equipment_data(self, station: StationInfo, parent_id: str, equipment: Dict, 
-                               sep_code: str, area_name: str, base_sort: int) -> List[Dict]:
+                               sep_code: str, area_name: str, level_4_counter: int) -> List[Dict]:
         """장비 데이터 생성"""
         rows = []
-        equipment_sort = 1
+        current_sort = level_4_counter
         
         for equipment_type, count in equipment.items():
             for i in range(1, count + 1):
@@ -321,27 +340,31 @@ class VentilationStructureExporter:
                     equipment_name = f"{area_name} {equipment_type}{i}"
                     equipment_desc = f"환기실{sep_code} {area_name} {equipment_type}{i}"
                 
+                # station_id를 올바르게 생성 (parent_id에서 추출)
+                parts = parent_id.split("_")
+                correct_station_id = f"{parts[0]}_STATION_{parts[1]}"
+                
                 rows.append({
                     "group_cl": f"VENT-{sep_code}",
                     "group_at": "N",
-                    "station_id": parent_id.split("_")[0] + "_" + parent_id.split("_")[1] + "_" + parent_id.split("_")[2],
+                    "station_id": correct_station_id,
                     "code_id": equipment_id,
                     "parent_id": parent_id,
                     "code_name": equipment_name,
                     "code_dscr": equipment_desc,
                     "level": 4,
-                    "sort": base_sort + equipment_sort,
-                    "modbus_io_id": None,
-                    "state_value": None,
+                    "sort": current_sort,
+                    "modbus_io_id": "NULL",
+                    "state_value": "NULL",
                     "create_dtm": self.current_date,
-                    "create_user": None,
-                    "updt_dtm": None,
-                    "updt_user": None,
+                    "create_user": "developer",
+                    "updt_dtm": self.current_date,
+                    "updt_user": "developer",
                     "use_at": "Y",
-                    "modbus_io_nm": None,
-                    "position_note": None
+                    "modbus_io_nm": "NULL",
+                    "position_note": "NULL"
                 })
-                equipment_sort += 1
+                current_sort += 1
         
         return rows
     
@@ -355,6 +378,24 @@ class VentilationStructureExporter:
         ]
         
         with open(output_path, 'w', newline='', encoding='utf-8') as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=fieldnames, quoting=csv.QUOTE_ALL)
-            writer.writeheader()
-            writer.writerows(rows)
+            # 헤더 작성
+            header_line = ','.join([f'"{field}"' for field in fieldnames])
+            csvfile.write(header_line + '\n')
+            
+            # 데이터 작성
+            for row in rows:
+                csv_row = []
+                for field in fieldnames:
+                    value = row[field]
+                    # level과 sort는 숫자형으로 처리 (따옴표 없음)
+                    if field in ['level', 'sort']:
+                        csv_row.append(str(value))
+                    # NULL 값들은 따옴표 없이 처리
+                    elif value == "NULL":
+                        csv_row.append("NULL")
+                    # 나머지는 따옴표로 감싸기
+                    else:
+                        csv_row.append(f'"{value}"')
+                
+                data_line = ','.join(csv_row)
+                csvfile.write(data_line + '\n')

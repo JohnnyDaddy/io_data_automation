@@ -71,7 +71,7 @@
           "name": "상선"
         },
         {
-          "code": "DOWN",
+          "code": "DN",
           "name": "하선"
         }
       ],
@@ -90,7 +90,7 @@
             "name": "18K300"
           }
         ],
-        "DOWN": [
+        "DN": [
           {
             "code": "EXH1",
             "name": "18K660"
@@ -109,7 +109,7 @@
             "송풍기": 3
           }
         },
-        "DOWN": {
+        "DN": {
           "AREA1": {
             "송풍기": 2
           },
@@ -215,19 +215,32 @@
           "name": "상선"
         },
         {
-          "code": "DOWN",
+          "code": "DN",
           "name": "하선"
         }
       ],
-      "areas": {},
+      "areas": {
+        "UP": [
+          {
+            "code": "EXH1",
+            "name": "영역1"
+          }
+        ],
+        "DN": [
+          {
+            "code": "EXH1",
+            "name": "영역1"
+          }
+        ]
+      },
       "equipment_counts": {
-        "DOWN": {
-          "AREA1": {
+        "DN": {
+          "EXH1": {
             "송풍기": 3
           }
         },
         "UP": {
-          "AREA1": {
+          "EXH1": {
             "송풍기": 3
           }
         }
