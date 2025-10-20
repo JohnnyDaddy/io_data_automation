@@ -1,7 +1,7 @@
 {
-  "7": "TEMP_PF",
-  "8": "TEMP_WR",
-  "9": "TEMP_OUT",
+  "07": "TEMP_PF",
+  "08": "TEMP_WR",
+  "09": "TEMP_OUT",
   "10": "UFD",
   "11": "FIRE_",
   "12": "EL_",
@@ -35,9 +35,6 @@
   "47": "TEMP_TE2",
   "49": "SHUTTER_CONTROLLER",
   "50": "MODEM",
-  "51": "FLOOD_BARRIER_",
-  "07": "TEMP_PF",
-  "08": "TEMP_WR",
-  "09": "TEMP_OUT",
+  "51": "FLOOD_BARRIER_",  
   "53": "EL_TANK_DRAIN"
 }

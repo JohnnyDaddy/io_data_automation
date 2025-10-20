@@ -756,7 +756,7 @@ class FacilityMetadataGenerator:
                             facility_name=fclts_nm,
                             facility_type=facility_type,
                             installation_date=self.current_date,
-                            installation_place=f"{station.station_name}역 {separator_code}_{area_name}",
+                            installation_place=f"{station.station_name}역",
                             installation_address=f"{station.station_name}역",
                             line_info=f"{station.line_number}호선",
                             station_id=f"{station.line_number}_STATION_{station.station_abbr}",
@@ -973,7 +973,7 @@ class FacilityMetadataGenerator:
         # 1행: 빈 행        
         
         # 2행: 타이틀
-        result_df.iloc[1, 0] = "시설물 정보"
+        result_df.iloc[1, 1] = "시설물 정보"
         
         # 3행: 빈 행
         
