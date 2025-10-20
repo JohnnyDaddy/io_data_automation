@@ -488,7 +488,20 @@ class FacilityMetadataGenerator:
         
         instances = []
         
+        # 고정 수량 시설물들을 항상 생성 (facility_types 리스트에 없어도 생성)
+        for fixed_facility_type in self.fixed_quantity_facilities.keys():
+            self._generate_fixed_quantity_instances(station, fixed_facility_type, instances)
+        
+        # 환기시설들을 항상 생성 (facility_types 리스트에 없어도 생성)
+        for vent_facility_type in ["38", "39", "40"]:
+            self._generate_ventilation_instances(station, vent_facility_type, ventilation_structures, instances)
+        
         for facility_type in facility_types:
+            # 이미 처리된 고정 수량 시설물들과 환기시설들은 건너뛰기
+            if (facility_type in self.fixed_quantity_facilities or 
+                facility_type in ["38", "39", "40"]):
+                continue
+                
             # 24번(공기청정기) 특별 처리: 상선/하선 구분
             if facility_type == "24":
                 self._generate_air_cleaner_instances(station, facility_counts, air_cleaner_counts, instances)
@@ -497,16 +510,6 @@ class FacilityMetadataGenerator:
             # 50번(모뎀) 특별 처리: EQUIP/LIGHT 2개 고정 생성
             if facility_type == "50":
                 self._generate_modem_instances(station, instances)
-                continue
-            
-            # 환기시설 특별 처리: 38(급기), 39(배기), 40(본선환기)
-            if facility_type in ["38", "39", "40"]:
-                self._generate_ventilation_instances(station, facility_type, ventilation_structures, instances)
-                continue
-            
-            # 고정 수량 시설물 특별 처리
-            if facility_type in self.fixed_quantity_facilities:
-                self._generate_fixed_quantity_instances(station, facility_type, instances)
                 continue
             
             # 일반 시설물 처리 (사용자 설정 수량)
