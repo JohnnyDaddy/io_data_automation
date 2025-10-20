@@ -39,9 +39,6 @@ class FacilityConfigDialog:
         # 저장된 개수 설정 로드
         self._load_facility_counts()
         
-        # 공기청정기 상선/하선 개수 설정 로드
-        self.saved_air_cleaner_counts = self._load_air_cleaner_counts()
-        
         # 환기시설 구조 로드
         self._load_ventilation_structures()
         
@@ -150,20 +147,6 @@ class FacilityConfigDialog:
             except Exception as e:
                 print(f"개수 설정 로드 실패: {e}")
     
-    def _load_air_cleaner_counts(self):
-        """24번 시설물(공기청정기) 상선/하선 개수 설정 로드"""
-        config_file = Path("config/air_cleaner_counts.json")
-        
-        if config_file.exists():
-            try:
-                with open(config_file, 'r', encoding='utf-8') as f:
-                    saved_air_cleaner_counts = json.load(f)
-                    return saved_air_cleaner_counts
-            except Exception as e:
-                print(f"공기청정기 개수 설정 로드 실패: {e}")
-        
-        return {}
-    
     def _save_facility_counts(self):
         """시설물 개수 설정 저장"""
         config_dir = Path("config")
@@ -176,19 +159,6 @@ class FacilityConfigDialog:
                 json.dump(self.facility_counts, f, ensure_ascii=False, indent=2)
         except Exception as e:
             print(f"개수 설정 저장 실패: {e}")
-    
-    def _save_air_cleaner_counts(self, air_cleaner_counts):
-        """24번 시설물(공기청정기) 상선/하선 개수 설정 저장"""
-        config_dir = Path("config")
-        config_dir.mkdir(exist_ok=True)
-        
-        config_file = config_dir / "air_cleaner_counts.json"
-        
-        try:
-            with open(config_file, 'w', encoding='utf-8') as f:
-                json.dump(air_cleaner_counts, f, ensure_ascii=False, indent=2)
-        except Exception as e:
-            print(f"공기청정기 개수 설정 저장 실패: {e}")
     
     def _load_ventilation_structures(self):
         """환기시설 구조 설정 로드"""
@@ -505,23 +475,15 @@ class FacilityConfigDialog:
                     air_frame = ttk.Frame(scrollable_frame)
                     air_frame.grid(row=row_idx, column=col_idx, padx=5, pady=2)
                     
-                    # 저장된 값 불러오기 (있으면 사용, 없으면 기본값 1)
-                    saved_up = 1
-                    saved_down = 1
-                    if (code in self.saved_air_cleaner_counts and 
-                        station_key in self.saved_air_cleaner_counts[code]):
-                        saved_up = self.saved_air_cleaner_counts[code][station_key].get('UP', 1)
-                        saved_down = self.saved_air_cleaner_counts[code][station_key].get('DOWN', 1)
-                    
                     # 상선 입력
                     ttk.Label(air_frame, text="상선:", font=("Arial", 8)).pack()
-                    up_var = tk.IntVar(value=saved_up)
+                    up_var = tk.IntVar(value=1)
                     up_spin = tk.Spinbox(air_frame, from_=0, to=99, textvariable=up_var, width=3)
                     up_spin.pack()
                     
                     # 하선 입력
                     ttk.Label(air_frame, text="하선:", font=("Arial", 8)).pack()
-                    down_var = tk.IntVar(value=saved_down)
+                    down_var = tk.IntVar(value=1)
                     down_spin = tk.Spinbox(air_frame, from_=0, to=99, textvariable=down_var, width=3)
                     down_spin.pack()
                     
@@ -1673,7 +1635,7 @@ class FacilityConfigDialog:
                     for station, var in station_vars.items():
                         self.facility_counts[code][station] = var.get()
             
-            # 24번 시설물 상선/하선 개수 수집 및 저장
+            # 24번 시설물 상선/하선 개수 수집
             air_cleaner_sub_counts = {}
             if "24" in self.air_cleaner_entries:
                 air_cleaner_sub_counts["24"] = {}
@@ -1682,9 +1644,6 @@ class FacilityConfigDialog:
                         'UP': up_down_vars['UP'].get(),
                         'DOWN': up_down_vars['DOWN'].get()
                     }
-                
-                # 24번 시설물 상선/하선 데이터 저장
-                self._save_air_cleaner_counts(air_cleaner_sub_counts)
             
             # 부속시설물 개수 수집 (새로운 방식 - 개별 시설물별)
             # individual_sub_counts가 이미 _save_sub_facility_counts에서 관리되므로 별도 처리 불필요
