@@ -112,15 +112,20 @@ class UIBuilder:
         return header_frame, listbox, scrollbar, count_label
     
     def create_button_section(self, parent, row: int, callbacks: dict):
-        """버튼 섹션 생성"""
-        button_frame = ttk.Frame(parent)
-        button_frame.grid(row=row, column=0, columnspan=3, pady=(0, 10))
+        """버튼 섹션 생성 - 의존성에 따라 구분"""
+        # 메인 버튼 프레임
+        main_button_frame = ttk.LabelFrame(parent, text="🔧 작업 실행", padding="10")
+        main_button_frame.grid(row=row, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(0, 10))
+        
+        # 첫 번째 줄: 기본 분석 및 설정
+        first_row = ttk.Frame(main_button_frame)
+        first_row.pack(fill=tk.X, pady=(0, 10))
         
         buttons = {}
         
         # Excel 분석 버튼
         buttons['analyze'] = ttk.Button(
-            button_frame, 
+            first_row, 
             text=UIConstants.ANALYZE_BUTTON, 
             command=callbacks.get('analyze')
         )
@@ -128,16 +133,29 @@ class UIBuilder:
         
         # 시설물 설정 버튼
         buttons['config'] = ttk.Button(
-            button_frame, 
+            first_row, 
             text=UIConstants.CONFIG_BUTTON, 
             command=callbacks.get('config'),
             state='disabled'
         )
         buttons['config'].pack(side=tk.LEFT, padx=(0, 10))
         
+        # 초기화 버튼
+        buttons['reset'] = ttk.Button(
+            first_row, 
+            text=UIConstants.RESET_BUTTON, 
+            command=callbacks.get('reset')
+        )
+        buttons['reset'].pack(side=tk.RIGHT)
+        
+        # 두 번째 줄: 메타데이터 생성 (의존성 있음)
+        metadata_frame = ttk.LabelFrame(main_button_frame, text="📊 시설물 메타데이터 (Excel 분석 → 시설물 설정 → 메타데이터 생성 → 시설물 정보 내보내기)", 
+                                       padding="5")
+        metadata_frame.pack(fill=tk.X, pady=(0, 10))
+        
         # 메타데이터 생성 버튼
         buttons['generate'] = ttk.Button(
-            button_frame, 
+            metadata_frame, 
             text=UIConstants.GENERATE_BUTTON, 
             command=callbacks.get('generate')
         )
@@ -145,29 +163,26 @@ class UIBuilder:
         
         # 내보내기 버튼
         buttons['export'] = ttk.Button(
-            button_frame, 
+            metadata_frame, 
             text=UIConstants.EXPORT_BUTTON, 
             command=callbacks.get('export'),
             state='disabled'
         )
         buttons['export'].pack(side=tk.LEFT, padx=(0, 10))
         
+        # 세 번째 줄: 독립적 기능
+        independent_frame = ttk.LabelFrame(main_button_frame, text="🏗️ 환기시설 구조 (Excel 분석 → 시설물 설정 → 환기시설 구조 내보내기)", 
+                                         padding="5")
+        independent_frame.pack(fill=tk.X)
+        
         # 환기시설 구조 내보내기 버튼
         buttons['ventilation_export'] = ttk.Button(
-            button_frame, 
+            independent_frame, 
             text="🏗️ 환기시설 구조 내보내기", 
             command=callbacks.get('ventilation_export'),
             state='disabled'
         )
-        buttons['ventilation_export'].pack(side=tk.LEFT, padx=(0, 10))
-        
-        # 초기화 버튼
-        buttons['reset'] = ttk.Button(
-            button_frame, 
-            text=UIConstants.RESET_BUTTON, 
-            command=callbacks.get('reset')
-        )
-        buttons['reset'].pack(side=tk.LEFT)
+        buttons['ventilation_export'].pack(side=tk.LEFT)
         
         return buttons
     

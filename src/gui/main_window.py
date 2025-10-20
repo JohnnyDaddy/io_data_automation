@@ -85,11 +85,15 @@ class MainApplication:
         row += 1
         
         # 로그 섹션
+        log_row = row
         self.log_text = self.ui_builder.create_log_section(main_frame, row)
         row += 1
         
         # 상태바
         self.status_var, self.status_label = self.ui_builder.create_status_section(main_frame, row)
+        
+        # 로그 섹션이 확장 가능하도록 가중치 설정
+        main_frame.rowconfigure(log_row, weight=1)
     
     def _create_selection_section(self, parent, row: int):
         """역사 및 시설물 선택 섹션 생성"""
@@ -584,18 +588,42 @@ class MainApplication:
                     individual_sub_counts[facility_code] = station_data[station_code]
         return individual_sub_counts
     
+    def _check_ventilation_config(self, station_code: str) -> bool:
+        """특정 역사의 환기시설 설정 여부 확인"""
+        if not self.facility_config or 'ventilation_structures' not in self.facility_config:
+            return False
+        
+        ventilation_structures = self.facility_config['ventilation_structures']
+        station_code_str = str(station_code)
+        
+        if station_code_str not in ventilation_structures:
+            return False
+        
+        # 환기시설 설정이 비어있지 않은지 확인
+        station_ventilation = ventilation_structures[station_code_str]
+        return bool(station_ventilation and any(station_ventilation.values()))
+    
     def _update_stations_listbox(self):
-        """역사 목록 업데이트 (설정 상태 포함)"""
+        """역사 목록 업데이트 (시설물 설정 + 환기시설 설정 상태 포함)"""
         self.stations_listbox.delete(0, tk.END)
         
         for station_code, station in self.metadata_generator.stations.items():
             base_text = f"{station.station_name}({station.line_number}호선) [{station_code}]"
             
-            # 시설물 설정 상태 확인
+            # 시설물 설정 상태 확인 (개수 + 환기시설 설정 포함)
             has_config, facility_count = self.config_manager.get_station_facility_config_status(station_code)
             
+            # 환기시설 설정 별도 확인
+            has_ventilation = self._check_ventilation_config(station_code)
+            
             if has_config:
-                status_text = f" ✅ ({facility_count}개 시설물)"
+                status_parts = []
+                if facility_count > 0:
+                    status_parts.append(f"{facility_count}개 시설물")
+                if has_ventilation:
+                    status_parts.append("환기시설")
+                
+                status_text = f" ✅ ({', '.join(status_parts)})"
             else:
                 status_text = f" ❌ (설정 필요)"
                 

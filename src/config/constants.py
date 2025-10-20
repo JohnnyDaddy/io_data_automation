@@ -26,14 +26,14 @@ class FilePaths:
 class UIConstants:
     """UI 관련 상수"""
     WINDOW_TITLE = "지하철 PLC IO 메타데이터 자동화 도구 v1.0"
-    WINDOW_SIZE = "800x700"
+    WINDOW_SIZE = "900x750"
     MAIN_TITLE = "🚇 지하철 PLC IO 메타데이터 자동화 도구"
     
     # 버튼 텍스트
     ANALYZE_BUTTON = "📊 Excel 분석"
     CONFIG_BUTTON = "⚙️ 시설물 설정"
     GENERATE_BUTTON = "🔄 메타데이터 생성"
-    EXPORT_BUTTON = "📤 내보내기"
+    EXPORT_BUTTON = "📤 시설물 정보 내보내기"
     RESET_BUTTON = "🗑️ 초기화"
     
     # 상태 메시지

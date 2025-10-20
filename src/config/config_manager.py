@@ -96,25 +96,39 @@ class ConfigManager:
             raise
     
     def get_station_facility_config_status(self, station_code: str) -> Tuple[bool, int]:
-        """특정 역사의 시설물 설정 상태 확인 (역사코드 기준)"""
+        """특정 역사의 시설물 설정 상태 확인 (시설물 개수 + 환기시설 설정 포함)"""
         try:
-            counts_file = self.config_dir / FilePaths.FACILITY_COUNTS
-            if not counts_file.exists():
-                return False, 0
-                
-            with open(counts_file, 'r', encoding='utf-8') as f:
-                counts_data = json.load(f)
-            
             # 역사코드를 문자열로 변환 (JSON 키는 문자열)
             station_code_str = str(station_code)
-            
-            # 모든 시설물 유형에서 해당 역사의 설정 개수 합산
             total_facilities = 0
-            for facility_type, station_counts in counts_data.items():
-                if station_code_str in station_counts:
-                    total_facilities += station_counts[station_code_str]
+            has_ventilation = False
             
-            has_config = total_facilities > 0
+            # 1. 시설물 개수 설정 확인
+            counts_file = self.config_dir / FilePaths.FACILITY_COUNTS
+            if counts_file.exists():
+                with open(counts_file, 'r', encoding='utf-8') as f:
+                    counts_data = json.load(f)
+                
+                # 모든 시설물 유형에서 해당 역사의 설정 개수 합산
+                for facility_type, station_counts in counts_data.items():
+                    if station_code_str in station_counts:
+                        total_facilities += station_counts[station_code_str]
+            
+            # 2. 환기시설 구조 설정 확인
+            ventilation_file = self.config_dir / FilePaths.VENTILATION_STRUCTURES
+            if ventilation_file.exists():
+                with open(ventilation_file, 'r', encoding='utf-8') as f:
+                    ventilation_data = json.load(f)
+                
+                # 해당 역사의 환기시설 설정이 있는지 확인
+                if station_code_str in ventilation_data:
+                    ventilation_config = ventilation_data[station_code_str]
+                    # 환기시설 설정이 비어있지 않은지 확인
+                    if ventilation_config and any(ventilation_config.values()):
+                        has_ventilation = True
+            
+            # 시설물 개수나 환기시설 설정 중 하나라도 있으면 설정됨으로 간주
+            has_config = total_facilities > 0 or has_ventilation
             
             return has_config, total_facilities
             
