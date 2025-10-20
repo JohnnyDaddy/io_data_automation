@@ -541,33 +541,37 @@ class MainApplication:
                 
                 # 해당 역사에서 생성할 시설물 유형들과 개수 정보 수집
                 station_facility_counts = {}
+                
+                # 사용자가 선택한 시설물들
                 for fac_type in self.selected_facilities:
                     count = self.facility_config['counts'].get(fac_type, {}).get(station_code, 0)
                     if count > 0:
                         station_facility_counts[fac_type] = count
                 
-                if station_facility_counts:
-                    # 시설물 유형 정보를 FacilityMetadataGenerator에 전달
-                    self.facility_generator.facility_types = self.metadata_generator.facility_types
-                    
-                    # 각종 설정 정보 수집
-                    air_cleaner_counts = self._get_air_cleaner_counts(station_code)
-                    individual_sub_counts = self._get_individual_sub_counts(station_code)
-                    ventilation_structures = self.facility_config.get('ventilation_structures', {})
-                    
-                    # 시설물 인스턴스 생성
-                    instances = self.facility_generator.generate_facility_instances(
-                        station,
-                        list(station_facility_counts.keys()),
-                        {},  # facility_data 빈 딕셔너리
-                        self.facility_config['sub_counts'],
-                        station_facility_counts,
-                        air_cleaner_counts,
-                        individual_sub_counts,
-                        ventilation_structures
-                    )
-                    all_facility_instances.extend(instances)
-                    self._log_message(f"  ✅ {station.station_name}: {len(instances)}개 시설물 인스턴스 생성")
+                # 자동 생성 시설물들도 포함 (고정수량시설물 32-41, 50번은 항상 생성)
+                # facility_metadata_generator에서 자동으로 처리하므로 여기서는 빈 목록이라도 전달
+                
+                # 시설물 유형 정보를 FacilityMetadataGenerator에 전달
+                self.facility_generator.facility_types = self.metadata_generator.facility_types
+                
+                # 각종 설정 정보 수집
+                air_cleaner_counts = self._get_air_cleaner_counts(station_code)
+                individual_sub_counts = self._get_individual_sub_counts(station_code)
+                ventilation_structures = self.facility_config.get('ventilation_structures', {})
+                
+                # 시설물 인스턴스 생성 (facility_metadata_generator에서 자동 생성 시설물들도 처리함)
+                instances = self.facility_generator.generate_facility_instances(
+                    station,
+                    list(station_facility_counts.keys()),
+                    {},  # facility_data 빈 딕셔너리
+                    self.facility_config['sub_counts'],
+                    station_facility_counts,
+                    air_cleaner_counts,
+                    individual_sub_counts,
+                    ventilation_structures
+                )
+                all_facility_instances.extend(instances)
+                self._log_message(f"  ✅ {station.station_name}: {len(instances)}개 시설물 인스턴스 생성")
         
         return all_facility_instances
     

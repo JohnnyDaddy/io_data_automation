@@ -39,6 +39,9 @@ class FacilityConfigDialog:
         # 저장된 개수 설정 로드
         self._load_facility_counts()
         
+        # 공기청정기 상선/하선 개수 설정 로드
+        self.saved_air_cleaner_counts = self._load_air_cleaner_counts()
+        
         # 환기시설 구조 로드
         self._load_ventilation_structures()
         
@@ -147,6 +150,20 @@ class FacilityConfigDialog:
             except Exception as e:
                 print(f"개수 설정 로드 실패: {e}")
     
+    def _load_air_cleaner_counts(self):
+        """24번 시설물(공기청정기) 상선/하선 개수 설정 로드"""
+        config_file = Path("config/air_cleaner_counts.json")
+        
+        if config_file.exists():
+            try:
+                with open(config_file, 'r', encoding='utf-8') as f:
+                    saved_air_cleaner_counts = json.load(f)
+                    return saved_air_cleaner_counts
+            except Exception as e:
+                print(f"공기청정기 개수 설정 로드 실패: {e}")
+        
+        return {}
+    
     def _save_facility_counts(self):
         """시설물 개수 설정 저장"""
         config_dir = Path("config")
@@ -159,6 +176,19 @@ class FacilityConfigDialog:
                 json.dump(self.facility_counts, f, ensure_ascii=False, indent=2)
         except Exception as e:
             print(f"개수 설정 저장 실패: {e}")
+    
+    def _save_air_cleaner_counts(self, air_cleaner_counts):
+        """24번 시설물(공기청정기) 상선/하선 개수 설정 저장"""
+        config_dir = Path("config")
+        config_dir.mkdir(exist_ok=True)
+        
+        config_file = config_dir / "air_cleaner_counts.json"
+        
+        try:
+            with open(config_file, 'w', encoding='utf-8') as f:
+                json.dump(air_cleaner_counts, f, ensure_ascii=False, indent=2)
+        except Exception as e:
+            print(f"공기청정기 개수 설정 저장 실패: {e}")
     
     def _load_ventilation_structures(self):
         """환기시설 구조 설정 로드"""
@@ -188,17 +218,21 @@ class FacilityConfigDialog:
     def _collect_ventilation_data(self):
         """환기시설 GUI에서 현재 설정된 데이터를 수집하여 ventilation_structures에 저장"""
         try:
-            # 현재 로드된 ventilation_structures 데이터를 유지
-            # 이미 로드된 데이터가 있으면 그대로 사용하고, 없으면 기본 구조 생성
-            for station_key, station_info in self.selected_stations.items():
+            # ventilation_entries에 있는 역사들만 처리 (실제로 GUI가 생성된 역사들)
+            # 이렇게 하면 현재 대화상자에서 열린 역사들만 처리되어 다른 역사 설정이 변경되지 않음
+            for station_key in self.ventilation_entries.keys():
+                station_info = self.selected_stations.get(station_key)
+                if not station_info:
+                    continue
+                    
                 station_code = str(station_info.station_code)
                 
                 # ventilation_structures에 해당 역사가 없으면 기본 구조 생성
                 if station_code not in self.ventilation_structures:
                     self.ventilation_structures[station_code] = {}
                 
-                # 각 환기시설 유형에 대해 areas 자동 생성
-                for facility_type in ['38_39', '40']:
+                # ventilation_entries에 있는 환기시설 유형들만 처리
+                for facility_type in self.ventilation_entries[station_key].keys():
                     if facility_type not in self.ventilation_structures[station_code]:
                         # 기본 구조 생성
                         if facility_type == '38_39':
@@ -217,21 +251,21 @@ class FacilityConfigDialog:
                             self.ventilation_structures[station_code][facility_type] = {
                                 'separators': [
                                     {"code": "UP", "name": "상선"}, 
-                                    {"code": "DN", "name": "하선"}
+                                    {"code": "DOWN", "name": "하선"}
                                 ],
                                 'areas': {},
                                 'equipment_counts': {}
                             }
                     
-                    # equipment_counts를 기반으로 areas 자동 생성
+                    # 기존 데이터 유지하면서 equipment_counts를 기반으로 areas 보완
                     facility_data = self.ventilation_structures[station_code][facility_type]
                     equipment_counts = facility_data.get('equipment_counts', {})
                     
-                    # areas 초기화 (기존 구조 유지하되, equipment_counts에 기반하여 보완)
+                    # areas 초기화 (기존 구조 유지)
                     if 'areas' not in facility_data:
                         facility_data['areas'] = {}
                     
-                    # equipment_counts에 있는 구분자별로 areas 생성
+                    # equipment_counts에 있는 구분자별로 areas 생성 (사용자가 실제로 설정한 영역만)
                     for separator_code, areas_data in equipment_counts.items():
                         if separator_code not in facility_data['areas']:
                             facility_data['areas'][separator_code] = []
@@ -239,45 +273,31 @@ class FacilityConfigDialog:
                         # 기존 areas 목록 유지
                         existing_area_codes = [area['code'] for area in facility_data['areas'][separator_code]]
                         
-                        # equipment_counts에 있는 영역을 areas에 추가
+                        # equipment_counts에 있는 영역을 areas에 추가 (사용자가 설정한 것만)
                         for area_code in areas_data.keys():
                             if area_code not in existing_area_codes:
-                                if area_code == "AREA1":
-                                    area_name = "영역1"
-                                elif area_code == "PLF":
-                                    area_name = "승강장"
-                                elif area_code == "WAIT":
-                                    area_name = "대합실"
-                                elif area_code == "WORK":
-                                    area_name = "역무실"
-                                elif area_code == "FUNC":
-                                    area_name = "기능실"
-                                elif area_code == "TOILET":
-                                    area_name = "화장실"
-                                else:
-                                    area_name = area_code
-                                
+                                area_name = self._get_area_name(area_code)
                                 facility_data['areas'][separator_code].append({
                                     "code": area_code,
                                     "name": area_name
                                 })
                     
-                    # separators에 정의된 구분자들에 대해서도 기본 AREA1 생성
-                    for separator in facility_data.get('separators', []):
-                        sep_code = separator['code']
-                        if sep_code not in facility_data['areas']:
-                            facility_data['areas'][sep_code] = []
-                        
-                        # AREA1이 없으면 추가
-                        existing_area_codes = [area['code'] for area in facility_data['areas'][sep_code]]
-                        if 'AREA1' not in existing_area_codes:
-                            facility_data['areas'][sep_code].append({
-                                "code": "AREA1",
-                                "name": "영역1"
-                            })
+                    # 주의: 기본 AREA1 자동 생성 제거 - 사용자가 실제로 추가한 영역만 저장
                 
         except Exception as e:
             print(f"환기시설 데이터 수집 중 오류: {e}")
+            
+    def _get_area_name(self, area_code: str) -> str:
+        """영역 코드에 대응하는 한국어 이름을 반환"""
+        area_name_map = {
+            "AREA1": "영역1",
+            "PLF": "승강장", 
+            "WAIT": "대합실",
+            "WORK": "역무실",
+            "FUNC": "기능실",
+            "TOILET": "화장실"
+        }
+        return area_name_map.get(area_code, area_code)
 
     def _create_dialog(self):
         """대화상자 생성"""
@@ -485,15 +505,23 @@ class FacilityConfigDialog:
                     air_frame = ttk.Frame(scrollable_frame)
                     air_frame.grid(row=row_idx, column=col_idx, padx=5, pady=2)
                     
+                    # 저장된 값 불러오기 (있으면 사용, 없으면 기본값 1)
+                    saved_up = 1
+                    saved_down = 1
+                    if (code in self.saved_air_cleaner_counts and 
+                        station_key in self.saved_air_cleaner_counts[code]):
+                        saved_up = self.saved_air_cleaner_counts[code][station_key].get('UP', 1)
+                        saved_down = self.saved_air_cleaner_counts[code][station_key].get('DOWN', 1)
+                    
                     # 상선 입력
                     ttk.Label(air_frame, text="상선:", font=("Arial", 8)).pack()
-                    up_var = tk.IntVar(value=1)
+                    up_var = tk.IntVar(value=saved_up)
                     up_spin = tk.Spinbox(air_frame, from_=0, to=99, textvariable=up_var, width=3)
                     up_spin.pack()
                     
                     # 하선 입력
                     ttk.Label(air_frame, text="하선:", font=("Arial", 8)).pack()
-                    down_var = tk.IntVar(value=1)
+                    down_var = tk.IntVar(value=saved_down)
                     down_spin = tk.Spinbox(air_frame, from_=0, to=99, textvariable=down_var, width=3)
                     down_spin.pack()
                     
@@ -1637,14 +1665,15 @@ class FacilityConfigDialog:
                 
                 self.facility_abbreviations[code] = abbr
             
-            # 개수 수집
+            # 개수 수집 (기존 데이터 유지하면서 현재 선택된 역사들만 업데이트)
             for code, station_vars in self.count_entries.items():
                 if code != "24":  # 24번은 별도 처리
-                    self.facility_counts[code] = {}
+                    if code not in self.facility_counts:
+                        self.facility_counts[code] = {}
                     for station, var in station_vars.items():
                         self.facility_counts[code][station] = var.get()
             
-            # 24번 시설물 상선/하선 개수 수집
+            # 24번 시설물 상선/하선 개수 수집 및 저장
             air_cleaner_sub_counts = {}
             if "24" in self.air_cleaner_entries:
                 air_cleaner_sub_counts["24"] = {}
@@ -1653,6 +1682,9 @@ class FacilityConfigDialog:
                         'UP': up_down_vars['UP'].get(),
                         'DOWN': up_down_vars['DOWN'].get()
                     }
+                
+                # 24번 시설물 상선/하선 데이터 저장
+                self._save_air_cleaner_counts(air_cleaner_sub_counts)
             
             # 부속시설물 개수 수집 (새로운 방식 - 개별 시설물별)
             # individual_sub_counts가 이미 _save_sub_facility_counts에서 관리되므로 별도 처리 불필요
