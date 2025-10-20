@@ -21,14 +21,13 @@ class ExcelColumns:
     D_FACILITY_NAME = 3            # D열: 시설물명
     E_FACILITY_TYPE = 4            # E열: 시설물타입
     F_FACILITY_SUBTYPE = 5         # F열: 시설물 타입 세부사항
-    G_DATA_COLLECTION_METHOD = 6   # G열: 데이터 수집 방법 ⭐
+    G_DATA_COLLECTION_METHOD = 6   # G열: 데이터 수집 방법
     H_INSTALLATION_DATE = 7        # H열: 설치일자
     I_INSTALLATION_PLACE = 8       # I열: 설치장소
     J_INSTALLATION_ADDRESS = 9     # J열: 설치주소
     K_LATITUDE = 10                # K열: 위도
     L_LONGITUDE = 11               # L열: 경도
     M_FACILITY_STATUS = 12         # M열: 시설물상태
-    # ... 나머지 컬럼들
     U_LINE_INFO = 20               # U열: 호선
     V_STATION_ID = 21              # V열: 역사ID
     Y_SUB_FACILITIES = 24          # Y열: 부속시설물 이름
@@ -72,11 +71,9 @@ class FacilityMetadataGenerator:
     def __init__(self):
         self.output_dir = Path("output")
         self.output_dir.mkdir(exist_ok=True)
-        # 시설물 유형별 약칭 매핑 (사용자에게 케이스별로 물어볼 예정)
+        # 시설물 유형별 약칭 매핑
         self.facility_abbreviations = {
-            # 기본값들 (추후 사용자 입력으로 확장)
-            25: "AIR_CLEANER",    # 공기청정기 (샘플에서 확인됨)
-            # 나머지는 사용자에게 물어보며 추가
+            25: "AIR_CLEANER",    # 공기청정기
         }
         # 시설물 유형 정보 (원본 시설물명 참조용)
         self.facility_types = {}
@@ -105,7 +102,6 @@ class FacilityMetadataGenerator:
     def get_facility_abbreviation(self, facility_type: int, facility_name: str) -> str:
         """
         시설물 유형에 대한 약칭을 반환합니다.
-        없으면 사용자에게 입력을 요청합니다.
         
         Args:
             facility_type: 시설물 유형 코드
@@ -117,17 +113,15 @@ class FacilityMetadataGenerator:
         if facility_type in self.facility_abbreviations:
             return self.facility_abbreviations[facility_type]
         
-        # 사용자 입력 요청 (실제로는 GUI에서 처리)
         logger.warning(f"시설물 유형 {facility_type}({facility_name})의 약칭이 정의되지 않았습니다.")
         
-        # 기본값으로 시설물 이름을 영문으로 변환 (임시)
         default_abbr = self._convert_to_english_abbr(facility_name)
         self.facility_abbreviations[facility_type] = default_abbr
         
         return default_abbr
     
     def _convert_to_english_abbr(self, korean_name: str) -> str:
-        """한글 시설물명을 영문 약칭으로 변환 (임시 로직)"""
+        """한글 시설물명을 영문 약칭으로 변환"""
         name_mapping = {
             "공기청정기": "AIR_CLEANER",
             "화재감지기": "FIRE_DETECTOR", 
@@ -976,21 +970,44 @@ class FacilityMetadataGenerator:
         Args:
             result_df: 결과 데이터프레임
         """
-        # 1행: 타이틀
-        result_df.iloc[0, 0] = "시설물 일괄등록 파일"
+        # 1행: 빈 행        
         
-        # 2행: 생성 정보
-        result_df.iloc[1, 0] = f"생성일시: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+        # 2행: 타이틀
+        result_df.iloc[1, 0] = "시설물 정보"
         
         # 3행: 빈 행
         
         # 4행: 컬럼 헤더
         headers = [
-            "", "시설물분류ID", "시설물ID", "시설물명", "시설물유형", "시설물세부유형",
-            "데이터수집방법", "설치일자", "설치장소", "좌표X", "좌표Y", "좌표Z",
-            "관리부서", "관리담당자", "연락처", "제조사", "모델명", "시리얼번호",
-            "사양정보", "상태", "비고", "호선정보", "역사ID", "영역구분",
-            "층정보", "구역정보", "상세위치", "추가정보1", "추가정보2"
+            "",                           # A열: 공백
+            "시설물분류 ID",              # B열: 시설물분류 ID
+            "시설물 ID",                  # C열: 시설물 ID  
+            "시설물명",                   # D열: 시설물명
+            "시설물타입",                 # E열: 시설물타입
+            "시설물 타입 세부사항",       # F열: 시설물 타입 세부사항
+            "데이터 수집 방법",           # G열: 데이터 수집 방법
+            "설치일자",                   # H열: 설치일자
+            "설치장소",                   # I열: 설치장소
+            "설치주소",                   # J열: 설치주소
+            "시설물 설치장소 위도",       # K열: 시설물 설치장소 위도
+            "시설물 설치장소 경도",       # L열: 시설물 설치장소 경도
+            "시설물상태",                 # M열: 시설물상태
+            "사유",                       # N열: 사유
+            "CCTV IP",                    # O열: CCTV IP
+            "CCTV Port",                  # P열: CCTV Port
+            "CCTV Login ID",              # Q열: CCTV Login ID
+            "CCTV Login PW",              # R열: CCTV Login PW
+            "Auth Type",                  # S열: Auth Type
+            "Stream URL",                 # T열: Stream URL
+            "호선",                       # U열: 호선
+            "역사ID",                     # V열: 역사ID
+            "역사시설물 위도",            # W열: 역사시설물 위도
+            "역사시설물 경도",            # X열: 역사시설물 경도
+            "부속시설물 이름",            # Y열: 부속시설물 이름
+            "부속시설물 개수",            # Z열: 부속시설물 개수
+            "정렬 순서",                  # AA열: 정렬 순서
+            "CCTV ID_1",                  # AB열: CCTV ID_1
+            "CCTV ID_2"                   # AC열: CCTV ID_2
         ]
         
         for idx, header in enumerate(headers):
