@@ -360,7 +360,7 @@ class MainApplication:
             except Exception as e:
                 self._log_message(f"❌ 분석 실패: {e}")
                 self._set_status("분석 실패")
-                messagebox.showerror("오류", f"Excel 파일 분석 중 오류가 발생했습니다:\\n{e}")
+                messagebox.showerror("오류", f"Excel 파일 분석 중 오류가 발생했습니다:\n{e}")
         
         threading.Thread(target=analyze, daemon=True).start()
     
@@ -398,12 +398,12 @@ class MainApplication:
                 
                 self._log_message(f"✅ 시설물 데이터 준비 완료: {len(all_facility_instances)}개 인스턴스")
                 self._set_status(f"준비 완료: {len(all_facility_instances)}개")
-                messagebox.showinfo("완료", f"시설물 {len(all_facility_instances)}개가 준비되었습니다.\\n'📤 내보내기' 버튼을 클릭하여 Excel 파일로 저장하세요.")
+                messagebox.showinfo("완료", f"시설물 {len(all_facility_instances)}개가 준비되었습니다.\n'📤 내보내기' 버튼을 클릭하여 Excel 파일로 저장하세요.")
                     
             except Exception as e:
                 self._log_message(f"❌ 생성 실패: {e}")
                 self._set_status("생성 실패")
-                messagebox.showerror("오류", f"메타데이터 생성 중 오류가 발생했습니다:\\n{e}")
+                messagebox.showerror("오류", f"메타데이터 생성 중 오류가 발생했습니다:\n{e}")
         
         threading.Thread(target=generate, daemon=True).start()
     
@@ -445,7 +445,7 @@ class MainApplication:
             except Exception as e:
                 self._log_message(f"❌ 내보내기 실패: {e}")
                 self._set_status("내보내기 실패")
-                messagebox.showerror("오류", f"결과 내보내기 중 오류가 발생했습니다:\\n{e}")
+                messagebox.showerror("오류", f"결과 내보내기 중 오류가 발생했습니다:\n{e}")
         
         threading.Thread(target=export, daemon=True).start()
     
