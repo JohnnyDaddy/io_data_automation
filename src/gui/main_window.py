@@ -542,9 +542,14 @@ class MainApplication:
                 # 해당 역사에서 생성할 시설물 유형들과 개수 정보 수집
                 station_facility_counts = {}
                 for fac_type in self.selected_facilities:
-                    count = self.facility_config['counts'].get(fac_type, {}).get(station_code, 0)
-                    if count > 0:
-                        station_facility_counts[fac_type] = count
+                    # 고정수량 시설물과 환기시설은 선택되면 무조건 포함 (카운트 무관)
+                    if fac_type in self.facility_generator.fixed_quantity_facilities or fac_type in ["38", "39", "40"]:
+                        station_facility_counts[fac_type] = 1  # 더미 값 (실제로는 고정 개수로 생성됨)
+                    else:
+                        # 일반 시설물은 설정된 개수가 있을 때만 포함
+                        count = self.facility_config['counts'].get(fac_type, {}).get(station_code, 0)
+                        if count > 0:
+                            station_facility_counts[fac_type] = count
                 
                 if station_facility_counts:
                     # 시설물 유형 정보를 FacilityMetadataGenerator에 전달
