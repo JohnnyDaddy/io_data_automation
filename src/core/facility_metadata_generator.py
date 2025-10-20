@@ -488,20 +488,15 @@ class FacilityMetadataGenerator:
         
         instances = []
         
-        # 고정 수량 시설물들 - 선택된 것만 생성
-        for fixed_facility_type in self.fixed_quantity_facilities.keys():
-            if fixed_facility_type in facility_types:
-                self._generate_fixed_quantity_instances(station, fixed_facility_type, instances)
-        
-        # 환기시설들 - 선택된 것만 생성
-        for vent_facility_type in ["38", "39", "40"]:
-            if vent_facility_type in facility_types:
-                self._generate_ventilation_instances(station, vent_facility_type, ventilation_structures, instances)
-        
         for facility_type in facility_types:
-            # 이미 처리된 고정 수량 시설물들과 환기시설들은 건너뛰기
-            if (facility_type in self.fixed_quantity_facilities or 
-                facility_type in ["38", "39", "40"]):
+            # 고정 수량 시설물 처리
+            if facility_type in self.fixed_quantity_facilities:
+                self._generate_fixed_quantity_instances(station, facility_type, instances)
+                continue
+            
+            # 환기시설 처리
+            if facility_type in ["38", "39", "40"]:
+                self._generate_ventilation_instances(station, facility_type, ventilation_structures, instances)
                 continue
                 
             # 24번(공기청정기) 특별 처리: 상선/하선 구분
