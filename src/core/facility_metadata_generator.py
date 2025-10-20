@@ -171,7 +171,7 @@ class FacilityMetadataGenerator:
             facility_name: 시설물 이름  
             sequence: 시설물 순번
             target_count: 해당 시설물 유형의 총 개수
-            up_down: 상하선 구분 (UP/DOWN/DN)
+            up_down: 상하선 구분 (UP/DN)
             left_right: 좌우 구분 (L/R)
             major_seq: PSD 대순번
             minor_seq: PSD 소순번
@@ -932,6 +932,16 @@ class FacilityMetadataGenerator:
                         if value is not None:
                             cell.value = str(value)  # 문자열로 강제 설정
                             cell.number_format = '@'  # 텍스트 형식으로 설정
+            
+            # 2행 B~AC열 병합 및 가운데 정렬 설정
+            from openpyxl.styles import Alignment
+            
+            # B2:AC2 범위 병합 (B열=2, AC열=29)
+            ws.merge_cells(start_row=2, start_column=2, end_row=2, end_column=29)
+            
+            # 병합된 셀에 가운데 정렬 적용
+            merged_cell = ws.cell(row=2, column=2)  # B2 셀
+            merged_cell.alignment = Alignment(horizontal='center', vertical='center')
             
             wb.save(output_path)
             

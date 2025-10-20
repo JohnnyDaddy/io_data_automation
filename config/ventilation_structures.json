@@ -247,7 +247,7 @@
       }
     }
   },
-  "132": {
+  "133": {
     "38_39": {
       "separators": [
         {
@@ -261,14 +261,6 @@
         {
           "code": "C",
           "name": "환기실C"
-        },
-        {
-          "code": "D",
-          "name": "환기실D"
-        },
-        {
-          "code": "E",
-          "name": "환기실E"
         }
       ],
       "areas": {
@@ -289,14 +281,103 @@
             "code": "AREA1",
             "name": "영역1"
           }
-        ],
-        "D": [
+        ]
+      },
+      "equipment_counts": {
+        "A": {
+          "AREA1": {
+            "공조기": 1
+          }
+        },
+        "B": {
+          "AREA1": {
+            "급기": 1
+          }
+        },
+        "C": {
+          "AREA1": {
+            "배기": 1
+          }
+        }
+      }
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {
+        "UP": [
           {
             "code": "AREA1",
             "name": "영역1"
           }
         ],
-        "E": [
+        "DN": [
+          {
+            "code": "AREA1",
+            "name": "영역1"
+          }
+        ]
+      },
+      "equipment_counts": {
+        "UP": {
+          "AREA1": {
+            "송풍기": 1
+          }
+        },
+        "DN": {
+          "AREA1": {
+            "송풍기": 2
+          }
+        }
+      }
+    }
+  },
+  "132": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        }
+      ],
+      "areas": {
+        "A": [
+          {
+            "code": "PLF",
+            "name": "승강장"
+          },
+          {
+            "code": "WAIT",
+            "name": "대합실"
+          },
+          {
+            "code": "AREA1",
+            "name": "영역1"
+          }
+        ],
+        "B": [
+          {
+            "code": "AREA1",
+            "name": "영역1"
+          }
+        ],
+        "C": [
           {
             "code": "AREA1",
             "name": "영역1"
@@ -305,7 +386,11 @@
       },
       "equipment_counts": {
         "A": {
-          "AREA1": {
+          "PLF": {
+            "공조기": 1,
+            "배기": 1
+          },
+          "WAIT": {
             "공조기": 1,
             "배기": 1
           }
@@ -321,18 +406,6 @@
             "급기": 1,
             "배기": 1
           }
-        },
-        "D": {
-          "AREA1": {
-            "급기": 1,
-            "배기": 1
-          }
-        },
-        "E": {
-          "AREA1": {
-            "공조기": 0,
-            "배기": 1
-          }
         }
       }
     },
@@ -343,7 +416,7 @@
           "name": "상선"
         },
         {
-          "code": "DOWN",
+          "code": "DN",
           "name": "하선"
         }
       ],
@@ -354,231 +427,13 @@
             "name": "영역1"
           }
         ],
-        "DOWN": [
+        "DN": [
           {
             "code": "AREA1",
             "name": "영역1"
           }
         ]
       },
-      "equipment_counts": {
-        "UP": {
-          "AREA1": {
-            "송풍기": 3
-          }
-        },
-        "DOWN": {
-          "AREA1": {
-            "송풍기": 3
-          }
-        }
-      }
-    }
-  },
-  "131": {
-    "38_39": {
-      "separators": [
-        {
-          "code": "A",
-          "name": "환기실A"
-        },
-        {
-          "code": "B",
-          "name": "환기실B"
-        },
-        {
-          "code": "C",
-          "name": "환기실C"
-        },
-        {
-          "code": "D",
-          "name": "환기실D"
-        },
-        {
-          "code": "E",
-          "name": "환기실E"
-        }
-      ],
-      "areas": {
-        "A": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "B": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "C": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "D": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "E": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ]
-      },
-      "equipment_counts": {}
-    },
-    "40": {
-      "separators": [
-        {
-          "code": "UP",
-          "name": "상선"
-        },
-        {
-          "code": "DOWN",
-          "name": "하선"
-        }
-      ],
-      "areas": {
-        "UP": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "DOWN": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ]
-      },
-      "equipment_counts": {}
-    }
-  },
-  "130": {
-    "38_39": {
-      "separators": [
-        {
-          "code": "A",
-          "name": "환기실A"
-        },
-        {
-          "code": "B",
-          "name": "환기실B"
-        },
-        {
-          "code": "C",
-          "name": "환기실C"
-        },
-        {
-          "code": "D",
-          "name": "환기실D"
-        },
-        {
-          "code": "E",
-          "name": "환기실E"
-        }
-      ],
-      "areas": {
-        "A": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "B": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "C": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "D": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ],
-        "E": [
-          {
-            "code": "AREA1",
-            "name": "영역1"
-          }
-        ]
-      },
-      "equipment_counts": {
-        "A": {
-          "AREA1": {
-            "공조기": 1
-          }
-        }
-      }
-    },
-    "40": {
-      "separators": [
-        {
-          "code": "UP",
-          "name": "상선"
-        },
-        {
-          "code": "DOWN",
-          "name": "하선"
-        }
-      ],
-      "areas": {},
-      "equipment_counts": {}
-    }
-  },
-  "129": {
-    "38_39": {
-      "separators": [
-        {
-          "code": "A",
-          "name": "환기실A"
-        },
-        {
-          "code": "B",
-          "name": "환기실B"
-        },
-        {
-          "code": "C",
-          "name": "환기실C"
-        },
-        {
-          "code": "D",
-          "name": "환기실D"
-        },
-        {
-          "code": "E",
-          "name": "환기실E"
-        }
-      ],
-      "areas": {},
-      "equipment_counts": {}
-    },
-    "40": {
-      "separators": [
-        {
-          "code": "UP",
-          "name": "상선"
-        },
-        {
-          "code": "DOWN",
-          "name": "하선"
-        }
-      ],
-      "areas": {},
       "equipment_counts": {}
     }
   }
