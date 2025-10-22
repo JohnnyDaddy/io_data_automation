@@ -544,8 +544,7 @@ class MainApplication:
                 for fac_type in self.selected_facilities:
                     # 고정수량 시설물, 환기시설, 50번 모뎀은 선택되면 무조건 포함 (카운트 무관)
                     if (fac_type in self.facility_generator.fixed_quantity_facilities or 
-                        fac_type in ["38", "39", "40"] or 
-                        fac_type == "50"):
+                        fac_type in ["38", "39", "40"] or fac_type == "50"):
                         station_facility_counts[fac_type] = 1  # 더미 값 (실제로는 고정 개수로 생성됨)
                     else:
                         # 일반 시설물은 설정된 개수가 있을 때만 포함
