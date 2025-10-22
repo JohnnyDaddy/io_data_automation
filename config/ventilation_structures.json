@@ -393,5 +393,1013 @@
         }
       }
     }
+  },
+  "111": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "128": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "100": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "98": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "102": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "105": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "95": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "109": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "113": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "107": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "99": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "108": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "96": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "104": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "112": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "110": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "101": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "114": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "97": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "117": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "106": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "219": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "103": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
+  },
+  "115": {
+    "38_39": {
+      "separators": [
+        {
+          "code": "A",
+          "name": "환기실A"
+        },
+        {
+          "code": "B",
+          "name": "환기실B"
+        },
+        {
+          "code": "C",
+          "name": "환기실C"
+        },
+        {
+          "code": "D",
+          "name": "환기실D"
+        },
+        {
+          "code": "E",
+          "name": "환기실E"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    },
+    "40": {
+      "separators": [
+        {
+          "code": "UP",
+          "name": "상선"
+        },
+        {
+          "code": "DN",
+          "name": "하선"
+        }
+      ],
+      "areas": {},
+      "equipment_counts": {}
+    }
   }
 }
