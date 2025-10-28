@@ -309,6 +309,8 @@ class FacilityMetadataGenerator:
         특별 요구사항:
         - G열(data_collection_method) = "G305" (다른 타입은 "G304")
         - 각 역사마다 정확히 2개 생성: EQUIP_MODEM, LIGHT_MODEM
+        - 기계설비 LTE-R 모뎀: 기준정보 엑셀 E열 값 사용
+        - 조명제어반 LTE-R 모뎀: 기준정보 엑셀 F열 값 사용
         """
         # 기본 시설물명 가져오기
         if "50" in self.facility_types:
@@ -316,15 +318,41 @@ class FacilityMetadataGenerator:
         else:
             base_fclts_nm = "모뎀"
         
+        # E열, F열 값 가져오기
+        equip_uuid = None  # 기계설비 시설물 분류 UUID (E열)
+        light_uuid = None  # 조명 시설물 분류 UUID (F열)
+        
+        if hasattr(station, 'additional_attributes') and station.additional_attributes:
+            # 기계설비 시설물 분류 UUID (E열)
+            equip_uuid = station.additional_attributes.get('기계설비 시설물 분류 UUID')
+            # 조명 시설물 분류 UUID (F열) 
+            light_uuid = station.additional_attributes.get('조명 시설물 분류 UUID')
+        
         # EQUIP 모뎀과 LIGHT 모뎀 2개 생성
         modem_types = [
-            {"type": "EQUIP", "name": "기계설비 LTE-R 모뎀"},
-            {"type": "LIGHT", "name": "조명제어반 LTE-R 모뎀"}
+            {
+                "type": "EQUIP", 
+                "name": "기계설비 LTE-R 모뎀",
+                "custom_name": equip_uuid
+            },
+            {
+                "type": "LIGHT", 
+                "name": "조명제어반 LTE-R 모뎀",
+                "custom_name": light_uuid
+            }
         ]
         
         for modem_info in modem_types:
+            # B열(시설물분류 ID)에 해당하는 UUID 사용
+            if modem_info["custom_name"]:
+                facility_classification_id = modem_info["custom_name"]
+                facility_name = f"{station.station_name}역 {modem_info['name']}"  # D열은 기본 이름 사용
+            else:
+                facility_classification_id = station.facility_uuid or ""
+                facility_name = f"{station.station_name}역 {modem_info['name']}"
+            
             instance = FacilityInstance(
-                facility_classification_id=station.facility_uuid or "",
+                facility_classification_id=facility_classification_id,  # B열: E열/F열 값 사용
                 facility_id=self.generate_facility_id(
                     station=station,
                     facility_type="50",
@@ -333,9 +361,68 @@ class FacilityMetadataGenerator:
                     target_count=1,
                     modem_type=modem_info["type"]
                 ),
-                facility_name=f"{station.station_name}역 {modem_info['name']}",
+                facility_name=facility_name,
                 facility_type="50",
                 data_collection_method="G305",  # 50번 타입은 G305로 설정
+                installation_date=self.current_date,
+                installation_place=f"{station.station_name}역",
+                installation_address=f"{station.station_name}역",
+                line_info=f"{station.line_number}호선",
+                station_id=f"{station.line_number}_STATION_{station.station_abbr}",
+                sub_facilities="",
+                sub_facility_count=0,
+                sort_order=0
+            )
+            instances.append(instance)
+
+    def _generate_shutter_controller_instances(self, station, facility_counts, instances):
+        """
+        셰터제어기(49번) 특별 처리: 시설물명에 기준정보 엑셀의 셔터 시설물 분류 UUID 사용
+        """
+        # 사용자가 설정한 개수 가져오기
+        target_count = facility_counts.get("49", 1)
+        
+        # 기준정보 엑셀의 G열 값 가져오기 (셔터 시설물 분류 UUID)
+        shutter_uuid = None
+        if hasattr(station, 'additional_attributes') and station.additional_attributes:
+            # 셔터 시설물 분류 UUID (G열)
+            shutter_uuid = station.additional_attributes.get('셔터 시설물 분류 UUID')
+            if pd.notna(shutter_uuid) and str(shutter_uuid).strip():
+                shutter_uuid = str(shutter_uuid).strip()
+            else:
+                shutter_uuid = None
+        
+        # G열 값이 없으면 기본값 사용
+        if not shutter_uuid:
+            if "49" in self.facility_types:
+                shutter_uuid = self.facility_types["49"].name
+            else:
+                shutter_uuid = "시설물_49"
+        
+        # 사용자가 설정한 개수만큼 인스턴스 생성
+        for sequence in range(1, target_count + 1):
+            # 시설물명 생성 (기존 방식 유지)
+            if target_count == 1:
+                fclts_nm = self.facility_types["49"].name if "49" in self.facility_types else "셔터제어기"
+            else:
+                base_name = self.facility_types["49"].name if "49" in self.facility_types else "셔터제어기"
+                fclts_nm = f"{base_name}{sequence}"
+            
+            # B열(시설물분류 ID)에 셔터 시설물 분류 UUID 사용
+            facility_classification_id = shutter_uuid if shutter_uuid else (station.facility_uuid or "")
+            
+            instance = FacilityInstance(
+                facility_classification_id=facility_classification_id,  # B열: G열 값(셔터 UUID) 사용
+                facility_id=self.generate_facility_id(
+                    station=station,
+                    facility_type="49",
+                    facility_name=fclts_nm,
+                    sequence=sequence,
+                    target_count=target_count
+                ),
+                facility_name=fclts_nm,  # D열: 기존 시설물명 사용
+                facility_type="49",
+                data_collection_method="G304",
                 installation_date=self.current_date,
                 installation_place=f"{station.station_name}역",
                 installation_address=f"{station.station_name}역",
@@ -502,6 +589,11 @@ class FacilityMetadataGenerator:
             # 24번(공기청정기) 특별 처리: 상선/하선 구분
             if facility_type == "24":
                 self._generate_air_cleaner_instances(station, facility_counts, air_cleaner_counts, instances)
+                continue
+            
+            # 49번 시설물 특별 처리: B열 값을 기준정보 엑셀의 G열 값으로 변경
+            if facility_type == "49":
+                self._generate_shutter_controller_instances(station, facility_counts, instances)
                 continue
             
             # 50번(모뎀) 특별 처리: EQUIP/LIGHT 2개 고정 생성
